@@ -50,7 +50,7 @@ fn setup_camera_and_lighting(mut commands: Commands) {
     let rig = IsoCameraRig::default();
     let transform = compute_camera_transform(&rig);
 
-    commands.spawn((
+    let mut cam_cmd = commands.spawn((
         Name::new("IsoTacticalCamera"),
         Camera3d::default(),
         Camera {
@@ -77,6 +77,11 @@ fn setup_camera_and_lighting(mut commands: Commands) {
         transform,
         rig,
     ));
+
+    #[cfg(target_arch = "wasm32")]
+    cam_cmd.insert(Msaa::Off);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = cam_cmd;
 
     // Cool neon-night ambient fill
     commands.insert_resource(AmbientLight {

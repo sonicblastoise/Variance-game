@@ -6,14 +6,21 @@ cd "$ROOT_DIR"
 
 TARGET="wasm32-unknown-unknown"
 OUT_DIR="$ROOT_DIR/web/pkg"
+PROFILE="release"
+CARGO_PROFILE_FLAG="--release"
+
+if [ "${1:-}" = "--dev" ]; then
+  PROFILE="debug"
+  CARGO_PROFILE_FLAG=""
+fi
 
 echo "==> Checking rustup target $TARGET..."
 rustup target add "$TARGET" >/dev/null 2>&1 || true
 
-echo "==> Building tactics_game for $TARGET (release)..."
-cargo build -p tactics_game --target "$TARGET" --release
+echo "==> Building tactics_game for $TARGET ($PROFILE)..."
+cargo build -p tactics_game --target "$TARGET" $CARGO_PROFILE_FLAG
 
-WASM_BIN="$ROOT_DIR/target/$TARGET/release/tactics_game.wasm"
+WASM_BIN="$ROOT_DIR/target/$TARGET/$PROFILE/tactics_game.wasm"
 if [ ! -f "$WASM_BIN" ]; then
   echo "Error: expected WASM binary at $WASM_BIN" >&2
   exit 1
