@@ -95,7 +95,7 @@ fn setup_camera_and_lighting(mut commands: Commands) {
         DirectionalLight {
             color: Color::srgb(0.78, 0.88, 1.0),
             illuminance: 6500.0,
-            shadows_enabled: true,
+            shadows_enabled: cfg!(not(target_arch = "wasm32")),
             ..default()
         },
         Transform::from_xyz(16.0, 28.0, 14.0).looking_at(board_center_world(), Vec3::Y),
