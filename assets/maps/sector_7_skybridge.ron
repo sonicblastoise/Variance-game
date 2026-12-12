@@ -1,0 +1,97 @@
+ScenarioDefinition(
+    id: "sector_7_skybridge",
+    name: "Sector 7 Skybridge",
+    description: "Multi-tier neon skybridge suspended over a Rain-Slicked Redmond underpass. Watch the 2-level drop-offs.",
+    grid_width: 12,
+    grid_height: 12,
+    default_tile_kind: Street,
+    elevation_rows: [
+        // y=0 (North CorpSec Overlook)
+        [0, 0, 1, 2, 2, 2, 2, 2, 3, 3, 1, 0],
+        // y=1
+        [0, 1, 1, 2, 2, 2, 2, 2, 3, 2, 1, 0],
+        // y=2
+        [0, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 0],
+        // y=3 (Skybridge North Span)
+        [0, 0, 0, 1, 2, 2, 2, 2, 1, 0, 0, 0],
+        // y=4
+        [0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 0, 0],
+        // y=5 (Central Chokepoint + Side Catwalks)
+        [1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1],
+        // y=6
+        [1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1],
+        // y=7
+        [0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 0, 0],
+        // y=8 (Skybridge South Span)
+        [0, 0, 0, 1, 2, 2, 2, 2, 1, 0, 0, 0],
+        // y=9
+        [0, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 0],
+        // y=10 (Runners Staging + West Sniper Perch)
+        [0, 1, 3, 3, 2, 2, 2, 2, 1, 1, 0, 0],
+        // y=11
+        [0, 1, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0],
+    ],
+    blocked_tiles: [
+        (x: 4, y: 4),
+        (x: 7, y: 4),
+        (x: 4, y: 7),
+        (x: 7, y: 7),
+    ],
+    tile_overrides: [
+        (x: 4, y: 2, kind: Skybridge),
+        (x: 5, y: 2, kind: Skybridge),
+        (x: 6, y: 2, kind: Skybridge),
+        (x: 7, y: 2, kind: Skybridge),
+        (x: 4, y: 3, kind: Skybridge),
+        (x: 5, y: 3, kind: Skybridge),
+        (x: 6, y: 3, kind: Skybridge),
+        (x: 7, y: 3, kind: Skybridge),
+        (x: 5, y: 4, kind: Skybridge),
+        (x: 6, y: 4, kind: Skybridge),
+        (x: 4, y: 5, kind: Skybridge),
+        (x: 5, y: 5, kind: Skybridge),
+        (x: 6, y: 5, kind: Skybridge),
+        (x: 7, y: 5, kind: Skybridge),
+        (x: 4, y: 6, kind: Skybridge),
+        (x: 5, y: 6, kind: Skybridge),
+        (x: 6, y: 6, kind: Skybridge),
+        (x: 7, y: 6, kind: Skybridge),
+        (x: 5, y: 7, kind: Skybridge),
+        (x: 6, y: 7, kind: Skybridge),
+        (x: 4, y: 8, kind: Skybridge),
+        (x: 5, y: 8, kind: Skybridge),
+        (x: 6, y: 8, kind: Skybridge),
+        (x: 7, y: 8, kind: Skybridge),
+        (x: 8, y: 0, kind: NeonDeck),
+        (x: 9, y: 0, kind: NeonDeck),
+        (x: 8, y: 1, kind: NeonDeck),
+        (x: 2, y: 10, kind: NeonDeck),
+        (x: 3, y: 10, kind: NeonDeck),
+    ],
+    cover_edges: [
+        // Central skybridge jersey barriers (Half cover)
+        (x: 5, y: 5, dir: North, level: Half),
+        (x: 6, y: 6, dir: South, level: Half),
+        (x: 3, y: 5, dir: North, level: Half),
+        (x: 8, y: 6, dir: South, level: Half),
+        // Armored server bulkheads (Full cover)
+        (x: 5, y: 2, dir: South, level: Full),
+        (x: 6, y: 2, dir: South, level: Half),
+        (x: 5, y: 9, dir: North, level: Full),
+        (x: 6, y: 9, dir: North, level: Half),
+        // Sniper perch parapets
+        (x: 8, y: 1, dir: South, level: Half),
+        (x: 3, y: 10, dir: North, level: Half),
+    ],
+    spawns: [
+        // Runners
+        (archetype: Vesper, name: Some("Vesper"), x: 5, y: 10, facing: North),
+        (archetype: Cipher, name: Some("Cipher"), x: 3, y: 10, facing: North),
+        (archetype: Kodiak, name: Some("Kodiak"), x: 6, y: 9, facing: North),
+        // CorpSec
+        (archetype: CorpEnforcer, name: Some("Corp Enforcer Alpha"), x: 5, y: 3, facing: South),
+        (archetype: CorpEnforcer, name: Some("Corp Enforcer Bravo"), x: 6, y: 3, facing: South),
+        (archetype: SecSniperDrone, name: Some("Sec-Sniper Drone"), x: 8, y: 1, facing: South),
+        (archetype: BlackIceDecker, name: Some("Black-ICE Decker"), x: 6, y: 1, facing: South),
+    ],
+)

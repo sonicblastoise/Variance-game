@@ -1,0 +1,89 @@
+ScenarioDefinition(
+    id: "corp_helipad_ambush",
+    name: "Corp Helipad Ambush",
+    description: "Aztechnology Tower Roof Pad 09. Seize the central landing deck or slam CorpSec off the raised gantry.",
+    grid_width: 12,
+    grid_height: 12,
+    default_tile_kind: NeonDeck,
+    elevation_rows: [
+        // y=0 (North Control Gantry - Elev 3)
+        [0, 0, 1, 1, 2, 3, 3, 3, 2, 1, 0, 0],
+        // y=1
+        [0, 1, 1, 2, 2, 3, 3, 2, 2, 1, 1, 0],
+        // y=2
+        [1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1],
+        // y=3 (Central Helipad Ring - Elev 2)
+        [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],
+        // y=4
+        [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],
+        // y=5
+        [0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0],
+        // y=6
+        [0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0],
+        // y=7
+        [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],
+        // y=8
+        [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],
+        // y=9 (South Breach Deck)
+        [1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1],
+        // y=10
+        [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+        // y=11
+        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+    ],
+    blocked_tiles: [
+        (x: 2, y: 3),
+        (x: 9, y: 3),
+        (x: 2, y: 8),
+        (x: 9, y: 8),
+    ],
+    tile_overrides: [
+        (x: 4, y: 4, kind: Helipad),
+        (x: 5, y: 4, kind: Helipad),
+        (x: 6, y: 4, kind: Helipad),
+        (x: 7, y: 4, kind: Helipad),
+        (x: 4, y: 5, kind: Helipad),
+        (x: 5, y: 5, kind: Helipad),
+        (x: 6, y: 5, kind: Helipad),
+        (x: 7, y: 5, kind: Helipad),
+        (x: 4, y: 6, kind: Helipad),
+        (x: 5, y: 6, kind: Helipad),
+        (x: 6, y: 6, kind: Helipad),
+        (x: 7, y: 6, kind: Helipad),
+        (x: 4, y: 7, kind: Helipad),
+        (x: 5, y: 7, kind: Helipad),
+        (x: 6, y: 7, kind: Helipad),
+        (x: 7, y: 7, kind: Helipad),
+        (x: 5, y: 0, kind: Skybridge),
+        (x: 6, y: 0, kind: Skybridge),
+        (x: 7, y: 0, kind: Skybridge),
+        (x: 5, y: 1, kind: Skybridge),
+        (x: 6, y: 1, kind: Skybridge),
+    ],
+    cover_edges: [
+        // Blast shields around the helipad
+        (x: 4, y: 4, dir: North, level: Half),
+        (x: 7, y: 4, dir: North, level: Half),
+        (x: 4, y: 7, dir: South, level: Half),
+        (x: 7, y: 7, dir: South, level: Half),
+        // Heavy crate bulwarks (Full cover)
+        (x: 3, y: 5, dir: East, level: Full),
+        (x: 8, y: 6, dir: West, level: Full),
+        (x: 5, y: 2, dir: South, level: Full),
+        (x: 6, y: 9, dir: North, level: Full),
+        // Control gantry railing
+        (x: 5, y: 1, dir: South, level: Half),
+        (x: 6, y: 1, dir: South, level: Half),
+    ],
+    spawns: [
+        // Runners breaching from the South deck
+        (archetype: Vesper, name: Some("Vesper"), x: 4, y: 10, facing: North),
+        (archetype: Cipher, name: Some("Cipher"), x: 2, y: 10, facing: North),
+        (archetype: Kodiak, name: Some("Kodiak"), x: 6, y: 9, facing: North),
+        // CorpSec garrison
+        (archetype: CorpEnforcer, name: Some("Helipad Enforcer 1"), x: 4, y: 4, facing: South),
+        (archetype: CorpEnforcer, name: Some("Helipad Enforcer 2"), x: 7, y: 4, facing: South),
+        (archetype: SecSniperDrone, name: Some("Overwatch Drone"), x: 6, y: 0, facing: South),
+        (archetype: BlackIceDecker, name: Some("Black-ICE Decker"), x: 5, y: 2, facing: South),
+    ],
+)
