@@ -1257,8 +1257,131 @@ dialog.arcade-dialog[open]::backdrop {
 .hubside-count:empty { display: none; }
 
 /* ==========================================================================
-   SQUAD & GEAR — ROSTER CARDS, LOADOUT SLOTS, RARITY ARMORY CARDS
+   SQUAD MANAGEMENT & LAYERED RUNNER MANAGEMENT
    ========================================================================== */
+
+.runner-portrait {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid color-mix(in srgb, var(--runner-accent, var(--primary)) 62%, var(--border));
+  box-shadow: 0 2px 0 var(--shadow-hard);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.runner-portrait svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.runner-portrait--lg {
+  width: 44px;
+  height: 44px;
+}
+
+.squad-runner-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1.5px solid color-mix(in srgb, var(--runner-accent, var(--border)) 36%, var(--border));
+  border-left: 4px solid var(--runner-accent, var(--primary));
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 2px 0 var(--shadow-hard);
+  cursor: pointer;
+  transition: transform 110ms ease, border-color 130ms ease, background-color 130ms ease;
+}
+
+.squad-runner-row:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--runner-accent, var(--primary)) 78%, var(--border));
+  background: color-mix(in srgb, var(--runner-accent, var(--primary)) 8%, var(--card));
+}
+
+.squad-core-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+}
+
+.core-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  line-height: 1.25;
+}
+
+.core-stat-k {
+  font-family: var(--font-display);
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+
+.core-stat-v {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.runner-cmd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--card);
+  border-bottom: 1.5px solid var(--border);
+}
+
+.runner-subnav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.85rem;
+  background: var(--content);
+  border-bottom: 1.5px solid var(--border);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.rtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.78rem;
+  font-family: var(--font-display);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+  background: transparent;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  cursor: pointer;
+  transition: color 130ms ease, background-color 130ms ease, border-color 130ms ease;
+}
+
+.rtab-btn:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+
+.rtab-btn.is-active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
 
 .roster-card {
   position: relative;
@@ -2392,6 +2515,7 @@ dialog.arcade-dialog[open]::backdrop {
     .lg\:flex { display: flex; }
     .lg\:flex-1 { flex: 1 1 0%; }
     .lg\:grid { display: grid; }
+    .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
@@ -2412,6 +2536,8 @@ dialog.arcade-dialog[open]::backdrop {
     .xl\:col-span-4 { grid-column: span 4 / span 4; }
     .xl\:col-span-8 { grid-column: span 8 / span 8; }
   }
+  .max-w-4xl { max-width: 56rem; }
+  .mr-1 { margin-right: 0.25rem; }
   .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
 
   /* Must win over .flex / .grid / responsive display classes for JS-toggled panels */

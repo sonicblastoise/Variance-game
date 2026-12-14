@@ -49,10 +49,61 @@ function rollTavernNeophytes() {
     usedNames.add(handle);
     pool.push({
       uid: `cand_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
-      name: handle, kit, costNuyen: 95 + game.roster.length * 40,
+      name: handle,
+      kit,
+      costNuyen: 95 + game.roster.length * 40,
+      starterWeapon: rollItem(1, 0, 0, "weapon", kit.subtype),
     });
   }
   game.tavernPool = pool;
+}
+
+function buildNeophyteRunnerFromCandidate(c, isPreview = false) {
+  if (!c.starterWeapon) c.starterWeapon = rollItem(1, 0, 0, "weapon", c.kit.subtype);
+  const k = c.kit;
+  const noodleBoost = game.homeBase && game.homeBase.bonus && game.homeBase.bonus.recruitBoost;
+  const runner = createRunner({
+    id: isPreview ? `preview_${c.uid}` : undefined,
+    name: c.name,
+    role: k.role,
+    classId: k.classId || null,
+    isUnique: false,
+    accent: k.accent,
+    body: k.body,
+    defaultRangeClass: k.range,
+    sigRangeClass: k.range,
+    sigKind: k.sigKind,
+    primaryBoard: k.primaryBoard,
+    startNodeId: k.startNodeId,
+    startShards: 40,
+    signature: k.signature,
+    sigDesc: k.sigDesc,
+    baseHp: noodleBoost ? Math.round(k.baseHp * 1.20) : k.baseHp,
+    baseDmg: noodleBoost ? Math.round(k.baseDmg * 1.25) : k.baseDmg,
+    baseAtkSpd: k.baseAtkSpd,
+    baseCrit: noodleBoost ? +(k.baseCrit + 0.04).toFixed(3) : k.baseCrit,
+    baseArmor: noodleBoost ? k.baseArmor + 2 : k.baseArmor,
+  });
+  runner.equip.weapon = c.starterWeapon;
+  if (isPreview) runner.isPreview = true;
+  return runner;
+}
+
+function ensureVeteranStarterItem(v) {
+  if (!game.vetPreviewGear[v.id]) {
+    const sg = rollItem(Math.max(2, game.highestWave), v.starterGear.rarityIdx, 0.2, v.starterGear.slot, v.starterGear.subtype);
+    sg.name = v.starterGear.name;
+    game.vetPreviewGear[v.id] = sg;
+  }
+  return game.vetPreviewGear[v.id];
+}
+
+function buildVeteranRunnerFromDef(v, isPreview = false) {
+  const runner = createRunner({ ...v, id: isPreview ? `preview_${v.id}` : v.id, isUnique: true });
+  const sg = ensureVeteranStarterItem(v);
+  runner.equip[sg.slot] = sg;
+  if (isPreview) runner.isPreview = true;
+  return runner;
 }
 
 function availableUniqueVeterans() {
@@ -64,7 +115,7 @@ function checkVeteranArrivals() {
       game.announcedVeterans.add(v.id);
       const bName = FACILITIES[v.reqBuilding].name;
       queueDiscovery("VETERAN RUNNER CONTACT", `${v.name} (${v.role})`,
-        `Your Lv.3+ ${bName} drew a seasoned Runner! Open RECRUITS in Sprawl District to hire them.`,
+        `Your Lv.3+ ${bName} drew a seasoned Runner! Open SQUAD to inspect and recruit them.`,
         `Starts with ${v.preUnlocked.length} Licenses, ${v.startShards} Personal Shards & ${v.starterGear.name}`, v.accent);
     }
   }
@@ -72,52 +123,33 @@ function checkVeteranArrivals() {
 
 function hireNeophyte(candUid) {
   const idx = game.tavernPool.findIndex(c => c.uid === candUid);
-  if (idx < 0) return;
+  if (idx < 0) return null;
   const c = game.tavernPool[idx];
-  if (game.nuyen < c.costNuyen) return;
+  if (game.nuyen < c.costNuyen) return null;
   game.nuyen -= c.costNuyen;
   game.tavernPool.splice(idx, 1);
 
-  const k = c.kit;
-  const noodleBoost = game.homeBase && game.homeBase.bonus && game.homeBase.bonus.recruitBoost;
-  const runner = createRunner({
-    name: c.name, role: `Neophyte ${k.role}`, isUnique: false,
-    accent: k.accent, body: k.body,
-    defaultRangeClass: k.range, sigRangeClass: k.range, sigKind: k.sigKind,
-    primaryBoard: k.primaryBoard, startNodeId: k.startNodeId, startShards: 40,
-    signature: k.signature, sigDesc: k.sigDesc,
-    baseHp: noodleBoost ? Math.round(k.baseHp * 1.20) : k.baseHp,
-    baseDmg: noodleBoost ? Math.round(k.baseDmg * 1.25) : k.baseDmg,
-    baseAtkSpd: k.baseAtkSpd,
-    baseCrit: noodleBoost ? +(k.baseCrit + 0.04).toFixed(3) : k.baseCrit,
-    baseArmor: noodleBoost ? k.baseArmor + 2 : k.baseArmor,
-  });
-  runner.equip.weapon = rollItem(1, 0, 0, "weapon", k.subtype);
+  const runner = buildNeophyteRunnerFromCandidate(c, false);
   game.roster.push(runner);
-  if (game.activeIds.length < 5) game.activeIds.push(runner.id);
   syncHubVisitors();
-  showToast(`HIRED ${runner.name.toUpperCase()} (${CLASS_BOARDS[k.primaryBoard].short} BOARD${noodleBoost ? " • NOODLE BOOST!" : ""})`, runner.accent);
+  showToast(`RECRUITED ${runner.name.toUpperCase()} TO SAFEHOUSE BENCH`, runner.accent);
   refreshAllUi();
+  return runner;
 }
 
 function hireUniqueVeteran(vetId) {
   const v = UNIQUE_VETERANS.find(x => x.id === vetId);
-  if (!v || game.recruitedVeterans.has(v.id) || game.nuyen < v.costNuyen) return;
+  if (!v || game.recruitedVeterans.has(v.id) || game.nuyen < v.costNuyen) return null;
   game.nuyen -= v.costNuyen;
   game.recruitedVeterans.add(v.id);
 
-  const runner = createRunner({ ...v, isUnique: true });
-  const sg = rollItem(Math.max(2, game.highestWave), v.starterGear.rarityIdx, 0.2, v.starterGear.slot, v.starterGear.subtype);
-  sg.name = v.starterGear.name;
-  runner.equip[sg.slot] = sg;
-
+  const runner = buildVeteranRunnerFromDef(v, false);
+  delete game.vetPreviewGear[v.id];
   game.roster.push(runner);
-  if (game.activeIds.length < 5) {
-    game.activeIds.push(runner.id);
-    showToast(`RECRUITED VETERAN: ${runner.name.toUpperCase()} JOINED ACTIVE SQUAD!`, runner.accent);
-  } else showToast(`RECRUITED VETERAN: ${runner.name.toUpperCase()} ADDED TO BENCH!`, runner.accent);
   syncHubVisitors();
+  showToast(`RECRUITED VETERAN ${runner.name.toUpperCase()} TO SAFEHOUSE BENCH`, runner.accent);
   refreshAllUi();
+  return runner;
 }
 
 function syncHubVisitors() {
@@ -138,6 +170,24 @@ function syncHubVisitors() {
 function getNeighbors(x, y) {
   return [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]].filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < HUB_COLS && ny < HUB_ROWS);
 }
+
+// Returns ONLY already-discovered adjacent synergies for a proposed building at (x, y); never reveals undiscovered pairs!
+function discoveredAdjacentSynergiesFor(x, y, facId) {
+  if (!facId || !FACILITIES[facId] || game.hubGrid[y][x]) return [];
+  const matches = [];
+  for (const [nx, ny] of getNeighbors(x, y)) {
+    const nb = game.hubGrid[ny][nx];
+    if (!nb) continue;
+    for (const syn of HIDDEN_SYNERGIES) {
+      if (!game.discoveredSynergies.has(syn.id)) continue;
+      if ((facId === syn.a && nb.type === syn.b) || (facId === syn.b && nb.type === syn.a)) {
+        matches.push({ nx, ny, syn, neighborDef: FACILITIES[nb.type] });
+      }
+    }
+  }
+  return matches;
+}
+
 function facilityAppealMult(x, y) {
   let mult = 1.0;
   for (const [nx, ny] of getNeighbors(x, y)) {
@@ -239,6 +289,7 @@ function buildFacility(x, y, facId) {
   const def = FACILITIES[facId];
   if (!def || game.hubGrid[y][x] || !isFacilityUnlockedToBuild(facId) || game.nuyen < def.cost) return;
   game.nuyen -= def.cost;
+  game.previewBuildFacId = null;
   game.hubGrid[y][x] = { type: facId, level: 1, visits: 0, megacorp: null, isHomeBase: false };
   spawnHubPopup(x + 0.5, y + 0.3, `BUILT ${def.short}`, def.color);
   if (facId === "tavern" && game.tavernPool.length === 0) rollTavernNeophytes();

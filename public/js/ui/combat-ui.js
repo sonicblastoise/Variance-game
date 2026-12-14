@@ -108,15 +108,23 @@ function formatItemStats(it) {
 }
 
 function setManagementTab(tab) {
-  game.mtab = tab;
-  for (const k of ["district", "training", "boards", "squad", "gigs"]) document.getElementById(`mpanel-${k}`).classList.toggle("hidden", k !== tab);
+  const valid = ["district", "squad", "gigs"].includes(tab) ? tab : "district";
+  if (valid === "squad") {
+    game.squadView = "overview";
+    game.inspectPreviewSpec = null;
+    game.inspectPreviewRunner = null;
+  }
+  game.previewBuildFacId = null;
+  game.mtab = valid;
+  for (const k of ["district", "squad", "gigs"]) {
+    document.getElementById(`mpanel-${k}`).classList.toggle("hidden", k !== valid);
+  }
   document.querySelectorAll(".mtab-btn").forEach(btn => {
-    const act = btn.dataset.mtab === tab;
+    const act = btn.dataset.mtab === valid;
     btn.classList.toggle("is-active", act);
     if (act) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   });
-  if (tab === "boards") fitClassBoard();
   refreshAllUi();
 }
 
@@ -124,8 +132,6 @@ function refreshAllUi() {
   refreshHeader();
   if (game.mode === "combat") { refreshCombatUi(); return; }
   if (game.mtab === "district") renderHubSidebar();
-  if (game.mtab === "training") renderTrainingTab();
-  if (game.mtab === "boards") renderNodeInspector();
-  if (game.mtab === "squad") renderInventoryTab();
+  if (game.mtab === "squad") renderSquadScreen();
   if (game.mtab === "gigs") renderGigBoard();
 }

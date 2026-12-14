@@ -100,6 +100,12 @@ const game = {
   mode: "management",
   mtab: "district",
   hubSideTab: "build",
+  previewBuildFacId: null,
+  squadView: "overview",       // "overview" (Roster + Recruitment) | "runner" (Runner Management / Deep Inspection)
+  runnerTab: "overview",       // "overview" (Training & Skills) | "licenses" (8x8 Board) | "gear" (Loadout & Armory)
+  inspectPreviewSpec: null,    // { kind: "neo"|"vet", id, costNuyen } when inspecting an un-owned runner
+  inspectPreviewRunner: null,  // transient read-only Runner object (r.isPreview = true)
+  vetPreviewGear: {},
 
   nuyen: 240, // SHARED squad pool!
   fixerRep: { valkyrie: 0, ironjaw: 0, chrome: 0, zerobyte: 0 },
@@ -154,7 +160,7 @@ function buildFounderRunner(draft) {
   const runner = createRunner({
     id: "founder",
     name: callsign,
-    role: `Founder ${cls.name}`,
+    role: cls.role,
     classId: cls.id,
     isFounder: true,
     isUnique: true,
@@ -217,7 +223,14 @@ game.dynamicGigs = generateDynamicGigs();
 function activeRunners() { return game.activeIds.map(id => game.roster.find(r => r.id === id)).filter(Boolean); }
 function benchedRunners() { return game.roster.filter(r => !game.activeIds.includes(r.id)); }
 function runnerWeaponRange(r) { return (r.equip.weapon && r.equip.weapon.rangeClass) ? r.equip.weapon.rangeClass : r.defaultRangeClass; }
-function boardRunner() { return game.roster.find(r => r.id === game.boardRunnerId) || game.roster[0]; }
+function managedRunner() {
+  if (game.inspectPreviewRunner) return game.inspectPreviewRunner;
+  return game.roster.find(r => r.id === game.selectedRunnerId) || game.roster[0];
+}
+function boardRunner() { return managedRunner(); }
+function isLicenseBoardVisible() {
+  return game.mode === "management" && game.mtab === "squad" && game.squadView === "runner" && game.runnerTab === "licenses";
+}
 function totalSquadShards() { return game.roster.reduce((s, r) => s + r.shards, 0); }
 function spendSquadShards(amount) {
   // Deducts building upgrade Shards starting from runners with the highest personal Shard balance

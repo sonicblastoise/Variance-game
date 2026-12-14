@@ -106,3 +106,11 @@ function computeRunnerStats(r, bm) {
   const skillMult = Math.max(0.4, (1 + rm.skillPowerPct + gearSkill + traitSkill + (r.skillRank - 1) * 0.18 + (r.stance === "overdrive" ? 0.30 : 0)) * elementPenalty);
   return { maxHp, dmg, atkSpd, critChance, critMult, armor, dmgMit, threat, skillMult, itemChain, itemBleed, itemLifesteal, itemShard, uncommittedArcane: usingArcane && !r.committedElement, mods: rm };
 }
+
+function computeRunnerDisplayDps(r, st) {
+  if (game.mode === "combat" && r.dps > 0) return Math.round(r.dps);
+  const critFactor = 1 + st.critChance * (st.critMult - 1);
+  const dblFactor = 1 + (st.mods.doubleCastChance || 0);
+  const dotFactor = 1 + ((st.mods.bleedPct || 0) + (st.itemBleed || 0)) * 0.35;
+  return Math.max(1, Math.round(st.dmg * st.atkSpd * critFactor * dblFactor * dotFactor));
+}

@@ -27,6 +27,7 @@ function isTileAdjacentToRunner(r, t) {
 
 function canUnlockTileFor(r, t) {
   if (!r || !t) return { ok: false, reason: "Select a License" };
+  if (r.isPreview) return { ok: false, reason: "Recruit to Bench to unlock licenses" };
   if (!r.unlockedBoards.has(t.boardId)) return { ok: false, reason: `Board locked — perform Cross-Board Surgery first` };
   if (r.unlockedNodes.has(t.id)) return { ok: false, reason: `Already Licensed on ${r.name}` };
   if (t.type === "element" && r.committedElement && r.committedElement !== t.element) {
@@ -227,7 +228,7 @@ function drawBoardRoundedRect(ctx, x, y, w, h, r) {
 }
 
 function drawSkillBoard() {
-  if (game.mode !== "management" || game.mtab !== "boards") return;
+  if (!isLicenseBoardVisible()) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1), { cw, ch } = boardHostSize();
   if (!cw || !ch) return;
   const tw = Math.floor(cw * dpr), th = Math.floor(ch * dpr);
@@ -566,7 +567,7 @@ const bZoomOut = document.getElementById("btn-board-zoom-out");
 if (bZoomOut) bZoomOut.addEventListener("click", () => setBoardZoom(boardCam.zoom * 0.86));
 
 window.addEventListener("keydown", e => {
-  if (game.mode !== "management" || game.mtab !== "boards") return;
+  if (!isLicenseBoardVisible()) return;
   const tag = document.activeElement ? document.activeElement.tagName : "";
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   const step = 64 / boardCam.zoom;

@@ -281,17 +281,8 @@ function syncModeDom() {
 }
 
 function refreshHeader() {
-  const bm = computeTotalMods(), hub = bm._hub, curB = boardRunner();
+  const bm = computeTotalMods(), hub = bm._hub;
   document.getElementById("cur-nuyen").textContent = game.nuyen;
-  if (curB) {
-    document.getElementById("cur-runner-dot").style.background = curB.accent;
-    document.getElementById("cur-runner-name").textContent = curB.name;
-    document.getElementById("cur-shards").textContent = curB.shards;
-    document.getElementById("cur-cores").textContent = curB.cores;
-    const curTiles = BOARD_TILES[curB.viewingBoard] || [];
-    const curUnlocked = curTiles.filter(t => curB.unlockedNodes.has(t.id)).length;
-    document.getElementById("nav-nodes-badge").textContent = `${curUnlocked}/64`;
-  }
 
   const mcPill = document.getElementById("hdr-megacorp-pill");
   if (game.evolvedMegacorps.size > 0) {
@@ -302,10 +293,8 @@ function refreshHeader() {
   }
 
   const vetsReady = availableUniqueVeterans().length;
-  const totalRecruits = game.tavernPool.length + vetsReady;
-  document.getElementById("hub-recruit-ping").classList.toggle("hidden", vetsReady === 0);
-  document.getElementById("side-recruit-count").textContent = totalRecruits > 0 ? totalRecruits : "";
-  document.getElementById("inv-badge").textContent = game.inventory.length;
+  const sqPing = document.getElementById("squad-recruit-ping");
+  if (sqPing) sqPing.classList.toggle("hidden", vetsReady === 0);
 
   // Day + Star Rank + Cred progress (single header chip, visible on every tab)
   const isMax = game.starRank >= 5;
@@ -326,12 +315,13 @@ function refreshHeader() {
 }
 
 function setHubSideTab(sub) {
-  game.hubSideTab = sub;
-  document.getElementById("hub-side-build").classList.toggle("hidden", sub !== "build");
-  document.getElementById("hub-side-recruits").classList.toggle("hidden", sub !== "recruits");
-  document.getElementById("hub-side-ledger").classList.toggle("hidden", sub !== "ledger");
+  const valid = sub === "ledger" ? "ledger" : "build";
+  game.hubSideTab = valid;
+  game.previewBuildFacId = null;
+  document.getElementById("hub-side-build").classList.toggle("hidden", valid !== "build");
+  document.getElementById("hub-side-ledger").classList.toggle("hidden", valid !== "ledger");
   document.querySelectorAll(".hubside-btn").forEach(btn => {
-    const act = btn.dataset.hubside === sub;
+    const act = btn.dataset.hubside === valid;
     btn.classList.toggle("is-active", act);
     btn.setAttribute("aria-pressed", String(act));
   });

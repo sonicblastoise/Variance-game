@@ -108,8 +108,8 @@ function drawHubScene(now) {
       hCtx.stroke();
 
       if (!cell) {
-        // Subtle empty-plot coordinate / build affordance
-        if (isSel || isHov) {
+        // Subtle empty-plot coordinate / build affordance (hidden when previewing a hovered build option)
+        if ((isSel && !game.previewBuildFacId) || (!isSel && isHov)) {
           hCtx.save();
           hCtx.font = `700 ${compact ? 10 : 11}px "JetBrains Mono", ui-monospace, monospace`;
           hCtx.textAlign = "center";
@@ -179,6 +179,48 @@ function drawHubScene(now) {
     hCtx.restore();
   }
 
+  // Proposed Building Hover Preview (ghost card + ONLY already-discovered adjacent synergies)
+  const sp = game.selectedPlot;
+  const prevId = game.previewBuildFacId;
+  const prevMatches = (prevId && sp && !game.hubGrid[sp.y][sp.x])
+    ? discoveredAdjacentSynergiesFor(sp.x, sp.y, prevId)
+    : [];
+  if (prevId && FACILITIES[prevId] && sp && !game.hubGrid[sp.y][sp.x]) {
+    const pDef = FACILITIES[prevId];
+    const px = ox + sp.x * cellW, py = oy + sp.y * cellH;
+    hCtx.save();
+    hCtx.globalAlpha = 0.72;
+    drawRoundedRectPath(hCtx, px + 6, py + 6, cellW - 12, cellH - 12, 7);
+    hCtx.fillStyle = `${pDef.color}26`;
+    hCtx.fill();
+    hCtx.setLineDash([5, 4]);
+    hCtx.strokeStyle = pDef.color;
+    hCtx.lineWidth = 2;
+    hCtx.stroke();
+    hCtx.restore();
+
+    for (const m of prevMatches) {
+      const x1 = ox + (sp.x + 0.5) * cellW, y1 = oy + (sp.y + 0.5) * cellH;
+      const x2 = ox + (m.nx + 0.5) * cellW, y2 = oy + (m.ny + 0.5) * cellH;
+      hCtx.save();
+      hCtx.strokeStyle = m.syn.color;
+      hCtx.lineWidth = 3.2;
+      hCtx.setLineDash([4, 3]);
+      hCtx.lineDashOffset = -(now * 0.032);
+      hCtx.beginPath();
+      hCtx.moveTo(x1, y1);
+      hCtx.lineTo(x2, y2);
+      hCtx.stroke();
+
+      // Highlight partner plot border
+      drawRoundedRectPath(hCtx, ox + m.nx * cellW + 4, oy + m.ny * cellH + 4, cellW - 8, cellH - 8, 8);
+      hCtx.setLineDash([]);
+      hCtx.lineWidth = 2.4;
+      hCtx.stroke();
+      hCtx.restore();
+    }
+  }
+
   // Wandering Runners & Sprawl Visitors
   for (const v of game.hubVisitors) {
     const vx = ox + v.x * cellW, vy = oy + v.y * cellH;
@@ -197,6 +239,36 @@ function drawHubScene(now) {
       hCtx.strokeStyle = isLight ? "#141c2e" : "#ffffff";
       hCtx.lineWidth = 1.6;
       hCtx.stroke();
+    }
+    hCtx.restore();
+  }
+
+  // Proposed building ghost label + discovered synergy callout pill
+  if (prevId && FACILITIES[prevId] && sp && !game.hubGrid[sp.y][sp.x]) {
+    const pDef = FACILITIES[prevId];
+    const cx = ox + (sp.x + 0.5) * cellW, cy = oy + (sp.y + 0.5) * cellH;
+    hCtx.save();
+    hCtx.font = `700 ${compact ? 10 : 11}px "Chakra Petch", ui-sans-serif, sans-serif`;
+    hCtx.textAlign = "center";
+    hCtx.textBaseline = "middle";
+    hCtx.fillStyle = pal.tileTitle;
+    hCtx.fillText(`${pDef.short}?`, cx, cy);
+    if (prevMatches.length) {
+      const synNames = [...new Set(prevMatches.map(m => m.syn.name))].join(" · ");
+      const tag = `★ ${synNames}`;
+      hCtx.font = `700 10.5px "JetBrains Mono", ui-monospace, monospace`;
+      const tw = hCtx.measureText(tag).width;
+      const padX = 7, boxH = 19;
+      const py = Math.max(14, oy + sp.y * cellH - 6);
+      const clampedX = Math.max(tw * 0.5 + padX + 4, Math.min(cw - tw * 0.5 - padX - 4, cx));
+      drawRoundedRectPath(hCtx, clampedX - tw * 0.5 - padX, py - boxH * 0.5, tw + padX * 2, boxH, 6);
+      hCtx.fillStyle = pal.popupBg;
+      hCtx.fill();
+      hCtx.strokeStyle = prevMatches[0].syn.color;
+      hCtx.lineWidth = 1.4;
+      hCtx.stroke();
+      hCtx.fillStyle = prevMatches[0].syn.color;
+      hCtx.fillText(tag, clampedX, py + 0.5);
     }
     hCtx.restore();
   }
@@ -285,6 +357,7 @@ hCanvas.addEventListener("pointerdown", e => {
   const gx = Math.floor((e.clientX - rect.left - ox) / cellW), gy = Math.floor((e.clientY - rect.top - oy) / cellH);
   if (gx >= 0 && gy >= 0 && gx < HUB_COLS && gy < HUB_ROWS) {
     game.selectedPlot = { x: gx, y: gy };
+    game.previewBuildFacId = null;
     setHubSideTab("build");
     renderHubSidebar();
   }

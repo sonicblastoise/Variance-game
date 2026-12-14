@@ -11,6 +11,7 @@ const FACILITIES = {
   tavern: {
     id: "tavern", name: "Neon Tavern", short: "TAVERN", color: "#ff9e44",
     cost: 80, starterUnlocked: true, fixer: "valkyrie", unlockRep: 0, appeal: 18,
+    flavor: "A neon-lit runner dive where street talent looks for work and crews trade lucrative contract tips.",
     desc: "Shadowrunner watering hole. Unlocks Neophyte Runner recruitment & refreshes street applicants.",
     bonusText: (lv) => `Recruits Neophytes (Pool ${Math.min(3, lv + 1)}) • +${lv * 6}% Gig Nuyen`,
     squadBonus: (lv) => ({ gigNuyenPct: lv * 0.06 }),
@@ -19,6 +20,7 @@ const FACILITIES = {
   noodle: {
     id: "noodle", name: "Neon Noodle Shop", short: "NOODLE", color: "#ffbe2e",
     cost: 70, starterUnlocked: true, fixer: "ironjaw", unlockRep: 0, appeal: 18,
+    flavor: "Late-night synth-ramen counter keeping the crew hardy, fed, and tuned into street chatter.",
     desc: "Midnight synth-ramen stand. Boosts Runner morale, squad HP, and street event chatter.",
     bonusText: (lv, a) => `+${Math.round(lv * 6 * a)}% Squad HP • +${lv * 6}% Event Chance`,
     squadBonus: (lv, a) => ({ hpPct: lv * 0.06 * a, eventChanceBonus: lv * 0.06 }),
@@ -31,6 +33,7 @@ const FACILITIES = {
   billboard: {
     id: "billboard", name: "Holo-Billboard", short: "HOLO", color: "#78e8ff",
     cost: 65, starterUnlocked: true, fixer: "zerobyte", unlockRep: 0, appeal: 26, isScenery: true,
+    flavor: "Towering holographic signage drawing heavy foot traffic and amplifying neighboring establishments.",
     desc: "Towering neon holo-sign. Boosts adjacent structures' Appeal & bonuses by +35%.",
     bonusText: (lv) => `Adjacent Appeal +${Math.round(35 * (1 + (lv - 1) * 0.25))}%`,
     squadBonus: () => ({}),
@@ -38,7 +41,8 @@ const FACILITIES = {
   ripperdoc: {
     id: "ripperdoc", name: "Ripperdoc Clinic", short: "RIPPER", color: "#24ff8a",
     cost: 120, starterUnlocked: false, fixer: "chrome", unlockRep: 20, appeal: 22,
-    desc: "Patches up wounded Runners, unlocks Gear Mod Splicing & adds Armor. Lv.3+ draws Sable & adds +1 Mod Slot.",
+    flavor: "Back-alley surgical suite reinforcing sub-dermal plating and splicing custom combat mods onto gear.",
+    desc: "Patches up wounded Runners, unlocks Gear Mod Splicing & adds Armor.",
     bonusText: (lv, a) => `+${Math.round(lv * 8 * a)}% HP, +${lv * 2} ARM • Mod Splicer`,
     squadBonus: (lv, a) => ({ hpPct: lv * 0.08 * a, flatArmor: lv * 2, earlyMods: true }),
     visitEffect: (r) => {
@@ -50,6 +54,7 @@ const FACILITIES = {
   gym: {
     id: "gym", name: "Synth-Gym", short: "GYM", color: "#ff8c38",
     cost: 120, starterUnlocked: false, fixer: "ironjaw", unlockRep: 20, appeal: 20,
+    flavor: "High-gravity conditioning floor sharpening combat tempo and getting more out of every training drill.",
     desc: "Chrome strength gym. Boosts Training Drill stat gains & adds Squad Haste.",
     bonusText: (lv, a) => `+${Math.round(lv * 18 * a)}% Drill Gains • +${Math.round(lv * 4 * a)}% Haste`,
     squadBonus: (lv, a) => ({ trainBonus: lv * 0.18 * a, hastePct: lv * 0.04 * a }),
@@ -58,7 +63,8 @@ const FACILITIES = {
   armory: {
     id: "armory", name: "Arms Dealer", short: "ARMS", color: "#ff5566",
     cost: 150, starterUnlocked: false, fixer: "valkyrie", unlockRep: 30, appeal: 24,
-    desc: "Black-market weapons locker. Boosts Squad DMG, Loot Luck & pre-charges skills. Lv.3+ draws Kodiak.",
+    flavor: "Underground ordnance locker supplying heavier firepower and black-market salvage connections.",
+    desc: "Black-market weapons locker. Boosts Squad DMG, Loot Luck & pre-charges skills.",
     bonusText: (lv, a) => `+${Math.round(lv * 9 * a)}% DMG • +${Math.round(lv * 10 * a)}% Loot Luck`,
     squadBonus: (lv, a) => ({ dmgPct: lv * 0.09 * a, lootLuck: lv * 0.10 * a }),
     visitEffect: (r) => { r.preCharge = Math.min(100, r.preCharge + 18); return { text: "+18% Next-Gig Charge", color: "#ff5566" }; },
@@ -66,7 +72,8 @@ const FACILITIES = {
   cafe: {
     id: "cafe", name: "Netrunner Cafe", short: "NETCAFE", color: "#1cf2ff",
     cost: 155, starterUnlocked: false, fixer: "zerobyte", unlockRep: 30, appeal: 24,
-    desc: "Encrypted matrix lounge. Boosts Gig Data Shards & Skill Power. Lv.3+ draws Cipher.",
+    flavor: "Shielded matrix lounge where deckers siphon extra data shards and tune neural skill output.",
+    desc: "Encrypted matrix lounge. Boosts Gig Data Shards & Skill Power.",
     bonusText: (lv, a) => `+${Math.round(lv * 11 * a)}% Gig Shards • +${Math.round(lv * 8 * a)}% Skill Pwr`,
     squadBonus: (lv, a) => ({ shardGainPct: lv * 0.11 * a, skillPowerPct: lv * 0.08 * a }),
     visitEffect: (r) => { r.preCharge = Math.min(100, r.preCharge + 22); return { text: "+22% Next-Gig Charge", color: "#1cf2ff" }; },
@@ -74,7 +81,8 @@ const FACILITIES = {
   dojo: {
     id: "dojo", name: "VR Training Dojo", short: "DOJO", color: "#b46eff",
     cost: 190, starterUnlocked: false, fixer: "ironjaw", unlockRep: 45, appeal: 28,
-    desc: "Unlocks Advanced VR Training Drills & boosts Crit + Drill potency. Lv.3+ draws Nyx.",
+    flavor: "Full-dive combat simulator opening advanced drill regimens and honing lethal strike precision.",
+    desc: "Unlocks Advanced VR Training Drills & boosts Crit + Drill potency.",
     bonusText: (lv, a) => `VR Drills • +${Math.round(lv * 22 * a)}% Drill Gains • +${lv * 2}% Crit`,
     squadBonus: (lv, a) => ({ trainBonus: lv * 0.22 * a, critChance: lv * 0.02 }),
     visitEffect: (r) => { r.preCharge = Math.min(100, r.preCharge + 20); return { text: "+20% Focus Charge", color: "#b46eff" }; },
@@ -82,7 +90,8 @@ const FACILITIES = {
   server: {
     id: "server", name: "Black-ICE Server Farm", short: "SERVER", color: "#ff2da8",
     cost: 240, starterUnlocked: false, fixer: "zerobyte", unlockRep: 55, appeal: 34,
-    desc: "Illegal quantum rig. Boosts Crit DMG & Skill Power. Lv.3+ draws Zero-Cool.",
+    flavor: "Sub-basement quantum racks overclocking tactical programs and amplifying critical devastation.",
+    desc: "Illegal quantum rig. Boosts Crit DMG & Skill Power.",
     bonusText: (lv, a) => `+${Math.round(lv * 12 * a)}% Skill Pwr • +${Math.round(lv * 14 * a)}% Crit DMG`,
     squadBonus: (lv, a) => ({ skillPowerPct: lv * 0.12 * a, critDmg: lv * 0.14 * a }),
     visitEffect: (r) => { r.preCharge = Math.min(100, r.preCharge + 25); return { text: "+25% Overclock Charge", color: "#ff5cc5" }; },

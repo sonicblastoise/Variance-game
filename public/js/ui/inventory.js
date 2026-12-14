@@ -1,4 +1,4 @@
-// js/ui/inventory.js - UI renderers: Squad & Gear tab (Neo-Arcade Sprawl)
+// js/ui/inventory.js - UI renderers: Layered Squad Management (Overview Roster + Recruitment -> Runner Management & Gear)
 // Classic script (not an ES module): top-level declarations are shared globals.
 // Load order is defined in public/index.html; see AGENTS.md before reordering.
 
@@ -36,6 +36,26 @@ function rangeColorVar(rangeId) {
   return RANGE_TOKEN[rangeId] || "var(--primary)";
 }
 
+// Simple stylized cyberpunk bust portrait tinted per Runner & Class Board
+function renderRunnerPortrait(r, lg = false) {
+  const cls = runnerClassInfo(r);
+  const acc = r.accent || cls.accent || "#1cf2ff";
+  const bg = r.body || cls.body || "#1d2c44";
+  const visor = cls.board === "melee"
+    ? `<rect x="11" y="13.5" width="14" height="3.2" rx="1.4" fill="${acc}"/>`
+    : cls.board === "firearm"
+      ? `<rect x="10.5" y="13" width="8" height="4" rx="1.5" fill="${acc}"/><circle cx="22.5" cy="15" r="2.2" fill="${acc}"/>`
+      : `<path d="M11 14h14l-2 3.5H13z" fill="${acc}"/><circle cx="18" cy="10.2" r="1.3" fill="${acc}"/>`;
+  return `<span class="runner-portrait ${lg ? "runner-portrait--lg" : ""}" style="--runner-accent:${acc};--runner-body:${bg}" aria-hidden="true">
+    <svg viewBox="0 0 36 36" fill="none">
+      <rect width="36" height="36" rx="8" fill="${bg}"/>
+      <path d="M7 34c1.2-6.2 5.4-9.5 11-9.5s9.8 3.3 11 9.5" fill="rgba(255,255,255,0.12)" stroke="${acc}" stroke-width="1.5"/>
+      <rect x="10" y="7.5" width="16" height="14.5" rx="6" fill="rgba(10,14,26,0.72)" stroke="${acc}" stroke-width="1.5"/>
+      ${visor}
+    </svg>
+  </span>`;
+}
+
 function renderItemStatChips(it) {
   const chips = [];
   if (it.stats.dmg) chips.push(["DMG", `+${it.stats.dmg}`]);
@@ -49,14 +69,335 @@ function renderItemStatChips(it) {
   ).join("")}</div>`;
 }
 
-function renderInventoryTab() {
-  if (game.mode !== "management" || game.mtab !== "squad") return;
-  const bm = computeTotalMods(), squadEl = document.getElementById("squad-slots-list");
-  const active = activeRunners(), modBenchUnlocked = hasModSplicerAccess();
-  const sel = game.roster.find(r => r.id === game.selectedRunnerId) || game.roster[0];
+function selectInitialBoardNodeFor(r) {
+  r.viewingBoard = r.primaryBoard;
+  const bTiles = BOARD_TILES[r.viewingBoard] || [];
+  const t0 = bTiles.find(t => !r.unlockedNodes.has(t.id) && isTileAdjacentToRunner(r, t)) || TILE_BY_ID[r.startNodeId] || bTiles[0];
+  if (t0) game.selectedNodeId = t0.id;
+}
+
+function openOwnedRunner(runnerId, initialTab = null) {
+  const r = game.roster.find(x => x.id === runnerId);
+  if (!r) return;
+  game.inspectPreviewSpec = null;
+  game.inspectPreviewRunner = null;
+  game.selectedRunnerId = r.id;
+  game.boardRunnerId = r.id;
+  game.squadView = "runner";
+  if (initialTab) game.runnerTab = initialTab;
+  selectInitialBoardNodeFor(r);
+  refreshAllUi();
+  if (game.runnerTab === "licenses") requestAnimationFrame(fitClassBoard);
+}
+
+function openPreviewRecruit(kind, id) {
+  let preview = null, costNuyen = 0;
+  if (kind === "vet") {
+    const v = UNIQUE_VETERANS.find(x => x.id === id);
+    if (!v || game.recruitedVeterans.has(v.id)) return;
+    preview = buildVeteranRunnerFromDef(v, true);
+    costNuyen = v.costNuyen;
+  } else {
+    const c = game.tavernPool.find(x => x.uid === id);
+    if (!c) return;
+    preview = buildNeophyteRunnerFromCandidate(c, true);
+    costNuyen = c.costNuyen;
+  }
+  game.inspectPreviewSpec = { kind, id, costNuyen };
+  game.inspectPreviewRunner = preview;
+  game.squadView = "runner";
+  selectInitialBoardNodeFor(preview);
+  refreshAllUi();
+  if (game.runnerTab === "licenses") requestAnimationFrame(fitClassBoard);
+}
+
+function closeRunnerDetail() {
+  game.inspectPreviewSpec = null;
+  game.inspectPreviewRunner = null;
+  game.squadView = "overview";
+  refreshAllUi();
+}
+
+function setRunnerTab(rtab) {
+  const valid = ["overview", "licenses", "gear"].includes(rtab) ? rtab : "overview";
+  game.runnerTab = valid;
+  renderSquadScreen();
+  if (valid === "licenses") requestAnimationFrame(fitClassBoard);
+}
+
+function renderRunnerSummaryRow(r, bm, opts = {}) {
+  const cls = runnerClassInfo(r);
+  const st = computeRunnerStats(r, bm);
+  const dps = computeRunnerDisplayDps(r, st);
+  return `
+    <div ${opts.selectAttr} class="squad-runner-row" style="--runner-accent:${r.accent}">
+      ${renderRunnerPortrait(r, false)}
+      <div class="min-w-0 flex-1 space-y-1">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="font-display text-sm font-bold tracking-wide truncate">${opts.star ? "★ " : ""}${r.name}</span>
+          <span class="arcade-badge" style="color:color-mix(in srgb, ${cls.accent} var(--accent-mix), var(--foreground));border-color:color-mix(in srgb, ${cls.accent} 48%, var(--border));">${cls.name.toUpperCase()}</span>
+          ${opts.extraBadge || ""}
+        </div>
+        <div class="squad-core-stats">
+          <span class="core-stat"><span class="core-stat-k">ROLE</span><span class="core-stat-v">${r.role}</span></span>
+          <span class="core-stat"><span class="core-stat-k">HP</span><span class="core-stat-v tabular-nums">${st.maxHp}</span></span>
+          <span class="core-stat"><span class="core-stat-k">DPS</span><span class="core-stat-v tabular-nums">${dps}</span></span>
+          <span class="core-stat"><span class="core-stat-k">SKILL</span><span class="core-stat-v">${r.signature}</span></span>
+        </div>
+      </div>
+      <div class="shrink-0 flex items-center gap-1.5">
+        ${opts.actionHtml || ""}
+      </div>
+    </div>`;
+}
+
+function renderSquadOverviewLayer() {
+  const bm = computeTotalMods();
+  const active = activeRunners(), benched = benchedRunners();
 
   const activePill = document.getElementById("squad-active-pill");
-  if (activePill) activePill.textContent = `${active.length} / 5`;
+  if (activePill) activePill.textContent = `ACTIVE ${active.length} / 5`;
+
+  // 1. Active Squad List
+  const rosterEl = document.getElementById("squad-roster-list");
+  rosterEl.innerHTML = active.map(r => {
+    const degBadge = r.degradedSlots.size
+      ? `<span class="arcade-badge arcade-badge--error" title="Degraded equipment slot">⚠ DEG</span>`
+      : "";
+    const actionHtml = active.length > 1
+      ? `<button type="button" data-bench="${r.id}" class="arcade-btn arcade-btn-sm" title="Move to Safehouse Bench">Bench</button>`
+      : `<span class="arcade-badge">ACTIVE</span>`;
+    return renderRunnerSummaryRow(r, bm, {
+      selectAttr: `data-openrunner="${r.id}"`,
+      extraBadge: degBadge,
+      actionHtml,
+    });
+  }).join("");
+
+  // 2. Safehouse Bench List
+  const bWrap = document.getElementById("bench-roster-wrap");
+  const bList = document.getElementById("bench-roster-list");
+  const bPill = document.getElementById("squad-bench-pill");
+  if (benched.length) {
+    bWrap.classList.remove("hidden");
+    if (bPill) bPill.textContent = `${benched.length} benched`;
+    bList.innerHTML = benched.map(r => {
+      const canDeploy = !r.crossBoardJob && active.length < 5;
+      const surgBadge = r.crossBoardJob
+        ? `<span class="arcade-badge arcade-badge--cores">SURGERY ${r.crossBoardJob.daysLeft}d</span>`
+        : "";
+      const actionHtml = `<button type="button" data-activate="${r.id}" ${canDeploy ? "" : "disabled"} class="arcade-btn arcade-btn-sm ${canDeploy ? "arcade-btn-primary" : ""}">
+        ${r.crossBoardJob ? "Recovering" : canDeploy ? "Deploy" : "Squad Full"}
+      </button>`;
+      return renderRunnerSummaryRow(r, bm, {
+        selectAttr: `data-openrunner="${r.id}"`,
+        extraBadge: surgBadge,
+        actionHtml,
+      });
+    }).join("");
+  } else {
+    bWrap.classList.add("hidden");
+    bList.innerHTML = "";
+  }
+
+  document.querySelectorAll("[data-openrunner]").forEach(row => row.addEventListener("click", () => {
+    openOwnedRunner(row.dataset.openrunner);
+  }));
+  rosterEl.querySelectorAll("[data-bench]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    if (game.activeIds.length <= 1) return;
+    game.activeIds = game.activeIds.filter(id => id !== btn.dataset.bench);
+    refreshAllUi();
+  }));
+  bList.querySelectorAll("[data-activate]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const r = game.roster.find(x => x.id === btn.dataset.activate);
+    if (r && !r.crossBoardJob && game.activeIds.length < 5) {
+      game.activeIds.push(r.id);
+      refreshAllUi();
+    }
+  }));
+
+  // 3. Recruitment Pane (Veterans + Tavern Neophytes; clickable for read-only Deep Inspection!)
+  const recEl = document.getElementById("squad-recruitment-pane");
+  const tavernLvl = maxBuildingLevel("tavern");
+  const vets = availableUniqueVeterans();
+  const noodleBoost = game.homeBase && game.homeBase.bonus && game.homeBase.bonus.recruitBoost;
+
+  const vetSection = vets.length ? `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="side-head text-cores">VETERAN CONTACTS</span>
+        <span class="font-mono text-xs text-[var(--muted-foreground)]">Click to inspect</span>
+      </div>
+      <div class="space-y-2">
+        ${vets.map(v => {
+          const pv = buildVeteranRunnerFromDef(v, true);
+          const canHire = game.nuyen >= v.costNuyen;
+          return renderRunnerSummaryRow(pv, bm, {
+            isRecruit: true,
+            star: true,
+            selectAttr: `data-inspectvet="${v.id}"`,
+            actionHtml: `<button type="button" data-hirevet="${v.id}" ${canHire ? "" : "disabled"} class="arcade-btn arcade-btn-sm tabular-nums ${canHire ? "arcade-btn-primary" : ""}">Recruit ¥${v.costNuyen}</button>`,
+          });
+        }).join("")}
+      </div>
+    </div>` : "";
+
+  let tavernSection = "";
+  if (tavernLvl <= 0) {
+    tavernSection = `
+      <div class="space-y-2">
+        <span class="side-head">RECRUITMENT</span>
+        <div class="side-empty">Build a <strong>Neon Tavern</strong> in the Sprawl to attract street applicants.</div>
+      </div>`;
+  } else {
+    if (!game.tavernPool.length) rollTavernNeophytes();
+    tavernSection = `
+      <div class="space-y-2 ${vets.length ? "pt-2.5 border-t border-[var(--border)]" : ""}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="side-head text-warning">RECRUITMENT · TAVERN</span>
+            <span class="arcade-badge tabular-nums">Lv.${tavernLvl}</span>
+            ${noodleBoost ? `<span class="arcade-badge arcade-badge--nuyen">★ BOOST</span>` : ""}
+          </div>
+          <button id="btn-reroll-tavern" type="button" ${game.nuyen >= 25 ? "" : "disabled"} class="arcade-btn arcade-btn-sm tabular-nums">Refresh ¥25</button>
+        </div>
+        <div class="space-y-2">
+          ${game.tavernPool.length ? game.tavernPool.map(c => {
+            const pv = buildNeophyteRunnerFromCandidate(c, true);
+            const canHire = game.nuyen >= c.costNuyen;
+            return renderRunnerSummaryRow(pv, bm, {
+              isRecruit: true,
+              selectAttr: `data-inspectneo="${c.uid}"`,
+              actionHtml: `<button type="button" data-hireneo="${c.uid}" ${canHire ? "" : "disabled"} class="arcade-btn arcade-btn-sm tabular-nums ${canHire ? "arcade-btn-primary" : ""}">Recruit ¥${c.costNuyen}</button>`,
+            });
+          }).join("") : `<div class="side-empty">Applicant pool empty — refresh or complete a Gig for new arrivals.</div>`}
+        </div>
+      </div>`;
+  }
+
+  recEl.innerHTML = vetSection + tavernSection;
+
+  recEl.querySelectorAll("[data-inspectvet]").forEach(row => row.addEventListener("click", () => openPreviewRecruit("vet", row.dataset.inspectvet)));
+  recEl.querySelectorAll("[data-inspectneo]").forEach(row => row.addEventListener("click", () => openPreviewRecruit("neo", row.dataset.inspectneo)));
+  recEl.querySelectorAll("[data-hirevet]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    hireUniqueVeteran(btn.dataset.hirevet);
+  }));
+  recEl.querySelectorAll("[data-hireneo]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    hireNeophyte(btn.dataset.hireneo);
+  }));
+  const rr = document.getElementById("btn-reroll-tavern");
+  if (rr) rr.addEventListener("click", () => {
+    if (game.nuyen < 25) return;
+    game.nuyen -= 25;
+    rollTavernNeophytes();
+    refreshAllUi();
+  });
+}
+
+function renderRunnerDetailHeader(r) {
+  const hdr = document.getElementById("runner-detail-header");
+  const cls = runnerClassInfo(r);
+  const rangeId = runnerWeaponRange(r), rc = RANGE_CLASSES[rangeId], rcCol = rangeColorVar(rangeId);
+  const isPreview = !!r.isPreview;
+  const isActive = !isPreview && game.activeIds.includes(r.id);
+
+  let rightControls = "";
+  if (isPreview && game.inspectPreviewSpec) {
+    const cost = game.inspectPreviewSpec.costNuyen;
+    const canHire = game.nuyen >= cost;
+    rightControls = `
+      <span class="arcade-badge arcade-badge--warning">UNRECRUITED · READ-ONLY</span>
+      <button id="btn-detail-recruit" type="button" ${canHire ? "" : "disabled"} class="arcade-btn ${canHire ? "arcade-btn-primary" : ""} tabular-nums">
+        Recruit to Bench (¥${cost})
+      </button>`;
+  } else {
+    const canBench = isActive && game.activeIds.length > 1;
+    const canDeploy = !isActive && !r.crossBoardJob && game.activeIds.length < 5;
+    const lineupBtn = isActive
+      ? (canBench
+          ? `<button id="btn-detail-lineup" type="button" class="arcade-btn arcade-btn-sm">Move to Bench</button>`
+          : `<span class="arcade-badge arcade-badge--success">ACTIVE SQUAD</span>`)
+      : `<button id="btn-detail-lineup" type="button" ${canDeploy ? "" : "disabled"} class="arcade-btn arcade-btn-sm ${canDeploy ? "arcade-btn-primary" : ""}">
+          ${r.crossBoardJob ? `In Surgery (${r.crossBoardJob.daysLeft}d)` : canDeploy ? "Deploy to Squad" : "Bench (Squad Full)"}
+        </button>`;
+    rightControls = `
+      <div class="wallet-chip tabular-nums" title="${r.name}'s Personal Data Shards & Black-ICE Cores">
+        <span class="font-bold text-shards">${r.shards}<span class="opacity-75 text-[0.68rem]">S</span></span>
+        <span class="wallet-sep" aria-hidden="true"></span>
+        <span class="font-bold text-cores">${r.cores}<span class="opacity-75 text-[0.68rem]">C</span></span>
+      </div>
+      ${lineupBtn}`;
+  }
+
+  hdr.innerHTML = `
+    <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+      <button id="btn-back-squad" type="button" class="arcade-btn arcade-btn-sm">← Squad</button>
+      ${renderRunnerPortrait(r, false)}
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="font-display text-base font-bold tracking-wide">${r.name}</span>
+          <span class="arcade-badge" style="color:color-mix(in srgb, ${cls.accent} var(--accent-mix), var(--foreground));border-color:color-mix(in srgb, ${cls.accent} 48%, var(--border));">${cls.name.toUpperCase()}</span>
+          <span class="arcade-badge" style="color:${rcCol};border-color:color-mix(in srgb, ${rcCol} 45%, var(--border));">${RANGE_ICONS[rangeId] || ""}<span>${rc.short}</span></span>
+          ${!isPreview ? `<span class="arcade-badge ${isActive ? "arcade-badge--success" : ""}">${isActive ? "ACTIVE" : "BENCH"}</span>` : ""}
+        </div>
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">${r.role}</div>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      ${rightControls}
+    </div>`;
+
+  document.getElementById("btn-back-squad").addEventListener("click", closeRunnerDetail);
+
+  const recBtn = document.getElementById("btn-detail-recruit");
+  if (recBtn && game.inspectPreviewSpec) {
+    recBtn.addEventListener("click", () => {
+      const spec = game.inspectPreviewSpec;
+      const hired = spec.kind === "vet" ? hireUniqueVeteran(spec.id) : hireNeophyte(spec.id);
+      if (hired) openOwnedRunner(hired.id, game.runnerTab);
+    });
+  }
+
+  const linBtn = document.getElementById("btn-detail-lineup");
+  if (linBtn && !isPreview) {
+    linBtn.addEventListener("click", () => {
+      if (isActive) {
+        if (game.activeIds.length > 1) game.activeIds = game.activeIds.filter(id => id !== r.id);
+      } else if (!r.crossBoardJob && game.activeIds.length < 5) {
+        game.activeIds.push(r.id);
+      }
+      refreshAllUi();
+    });
+  }
+
+  // Update Runner Subtab counts & active states
+  const bTiles = BOARD_TILES[r.viewingBoard] || [];
+  const unlockedCnt = bTiles.filter(t => r.unlockedNodes.has(t.id)).length;
+  const nBadge = document.getElementById("rtab-nodes-count");
+  if (nBadge) nBadge.textContent = `${unlockedCnt}/64`;
+  const iBadge = document.getElementById("rtab-inv-count");
+  if (iBadge) iBadge.textContent = game.inventory.length;
+
+  document.querySelectorAll(".rtab-btn").forEach(btn => {
+    const act = btn.dataset.rtab === game.runnerTab;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-selected", String(act));
+  });
+  for (const k of ["overview", "licenses", "gear"]) {
+    document.getElementById(`rpanel-${k}`).classList.toggle("hidden", k !== game.runnerTab);
+  }
+}
+
+function renderRunnerGearLayer() {
+  if (game.mode !== "management" || game.mtab !== "squad" || game.squadView !== "runner" || game.runnerTab !== "gear") return;
+  const sel = managedRunner();
+  if (!sel) return;
+  const isPreview = !!sel.isPreview;
+  const modBenchUnlocked = hasModSplicerAccess();
 
   const capBadge = document.getElementById("inv-capacity-badge");
   if (capBadge) {
@@ -64,121 +405,28 @@ function renderInventoryTab() {
     capBadge.className = `arcade-badge tabular-nums ${game.inventory.length >= 32 ? "arcade-badge--warning" : ""}`;
   }
 
+  const bulkWrap = document.getElementById("armory-bulk-controls");
+  if (bulkWrap) bulkWrap.classList.toggle("hidden", isPreview);
+
   const salvBtn = document.getElementById("btn-salvage-junk");
   if (salvBtn) {
-    salvBtn.disabled = game.inventory.length === 0;
+    salvBtn.disabled = isPreview || game.inventory.length === 0;
     salvBtn.textContent = game.inventory.length ? `Scrap All (${game.inventory.length})` : "Scrap Unused";
   }
 
-  document.getElementById("scrap-economy-banner").innerHTML = `
-    <span class="arcade-badge arcade-badge--nuyen">T1–3 SCRAP → SHARED ¥ NUYEN</span>
-    <span class="arcade-badge arcade-badge--shards">T4+ SCRAP → PERSONAL SHARDS FOR ${sel.name.toUpperCase()}</span>
-  `;
+  document.getElementById("scrap-economy-banner").innerHTML = isPreview
+    ? `<span class="arcade-badge arcade-badge--warning">READ-ONLY PREVIEW · RECRUIT TO BENCH TO EQUIP OR MODIFY GEAR</span>`
+    : `<span class="arcade-badge arcade-badge--nuyen">T1–3 SCRAP → SHARED ¥ NUYEN</span>
+       <span class="arcade-badge arcade-badge--shards">T4+ SCRAP → PERSONAL SHARDS (${sel.name.toUpperCase()})</span>`;
 
-  // 1. Active Squad Roster Cards
-  squadEl.innerHTML = active.map((r, idx) => {
-    const st = computeRunnerStats(r, bm);
-    const rangeId = runnerWeaponRange(r), rc = RANGE_CLASSES[rangeId], rcCol = rangeColorVar(rangeId);
-    const selected = sel.id === r.id;
-    const hpPct = Math.max(0, Math.min(100, Math.round((r.hp / Math.max(1, st.maxHp)) * 100)));
-    const hpCol = hpPct < 35 ? "var(--error)" : hpPct < 70 ? "var(--warning)" : "var(--success)";
-
-    return `<div data-selrunner="${r.id}" class="roster-card ${selected ? "is-selected" : ""}" style="--runner-accent:${r.accent}">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="roster-slot-num">${idx + 1}</span>
-          <span class="font-display text-sm font-bold tracking-wide truncate">${r.name}</span>
-          <span class="arcade-badge" style="color:${rcCol};border-color:color-mix(in srgb, ${rcCol} 45%, var(--border));background:color-mix(in srgb, ${rcCol} 12%, var(--content));" title="${rc.label} Range Band">
-            ${RANGE_ICONS[rangeId] || ""}<span>${rc.short}</span>
-          </span>
-          ${r.degradedSlots.size ? `<span class="arcade-badge arcade-badge--error" title="Has ${r.degradedSlots.size} degraded equipment slot(s) from Cross-Board Surgery">⚠ DEG</span>` : ""}
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span class="font-mono text-xs font-bold tabular-nums text-shards">${r.shards}S</span>
-          ${r.cores > 0 ? `<span class="font-mono text-xs font-bold tabular-nums text-cores">${r.cores}C</span>` : ""}
-          ${active.length > 1
-            ? `<button type="button" data-bench="${r.id}" class="arcade-btn arcade-btn-sm">Bench</button>`
-            : `<span class="arcade-badge">LEADER</span>`}
-        </div>
-      </div>
-
-      <div class="mt-2 flex items-center gap-2">
-        <div class="arcade-meter flex-1" style="height:6px;">
-          <div class="arcade-meter-fill" style="width:${hpPct}%;--meter-color:${hpCol};"></div>
-        </div>
-        <span class="font-mono text-[0.68rem] text-[var(--muted-foreground)] tabular-nums shrink-0">${Math.round(r.hp)}/${st.maxHp} HP</span>
-      </div>
-
-      <div class="mt-2 stat-chip-row">
-        <span class="stat-chip"><span class="stat-chip-k">DMG</span><span class="stat-chip-v">${st.dmg}</span></span>
-        <span class="stat-chip"><span class="stat-chip-k">SPD</span><span class="stat-chip-v">${st.atkSpd.toFixed(2)}/s</span></span>
-        <span class="stat-chip"><span class="stat-chip-k">CRIT</span><span class="stat-chip-v">${Math.round(st.critChance * 100)}%</span></span>
-        <span class="stat-chip"><span class="stat-chip-k">ARM</span><span class="stat-chip-v">${st.armor}</span></span>
-        <span class="stat-chip"><span class="stat-chip-k">THR</span><span class="stat-chip-v">${st.threat.toFixed(1)}</span></span>
-      </div>
-    </div>`;
-  }).join("") + (active.length < 5
-    ? `<div class="p-2.5 rounded-lg border-2 border-dashed border-[var(--border)] bg-[var(--background)]/50 text-xs text-[var(--muted-foreground)] flex items-center justify-between gap-2">
-        <span class="font-display font-bold tracking-wider">OPEN SQUAD SLOTS: ${5 - active.length}</span>
-        <span class="font-mono text-[0.7rem]">Recruit via Neon Tavern or Lv.3+ venues</span>
-      </div>`
-    : "");
-
-  squadEl.querySelectorAll("[data-selrunner]").forEach(el => el.addEventListener("click", () => {
-    game.selectedRunnerId = el.dataset.selrunner;
-    game.boardRunnerId = el.dataset.selrunner;
-    refreshAllUi();
-  }));
-  squadEl.querySelectorAll("[data-bench]").forEach(btn => btn.addEventListener("click", e => {
-    e.stopPropagation();
-    if (game.activeIds.length <= 1) return;
-    game.activeIds = game.activeIds.filter(id => id !== btn.dataset.bench);
-    refreshAllUi();
-  }));
-
-  // 2. Safehouse Bench
-  const benched = benchedRunners(), bWrap = document.getElementById("bench-slots-wrap");
-  if (benched.length) {
-    bWrap.classList.remove("hidden");
-    document.getElementById("bench-slots-list").innerHTML = benched.map(r => {
-      const canAdd = !r.crossBoardJob && game.activeIds.length < 5;
-      return `<div class="bench-row">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.accent}"></span>
-          <span class="font-display text-xs font-bold truncate">${r.name}</span>
-          ${r.crossBoardJob
-            ? `<span class="arcade-badge arcade-badge--cores">SURGERY ${r.crossBoardJob.daysLeft}d</span>`
-            : `<span class="font-mono text-[0.7rem] text-[var(--muted-foreground)] truncate">${r.role}</span>`}
-        </div>
-        <button type="button" data-activate="${r.id}" ${canAdd ? "" : "disabled"} class="arcade-btn arcade-btn-sm ${canAdd ? "arcade-btn-primary" : ""}">
-          ${r.crossBoardJob ? "Recovering" : canAdd ? "Swap In" : "Squad Full"}
-        </button>
-      </div>`;
-    }).join("");
-    bWrap.querySelectorAll("[data-activate]").forEach(btn => btn.addEventListener("click", () => {
-      const r = game.roster.find(x => x.id === btn.dataset.activate);
-      if (r && !r.crossBoardJob && game.activeIds.length < 5) { game.activeIds.push(r.id); refreshAllUi(); }
-    }));
-  } else bWrap.classList.add("hidden");
-
-  // 3. Selected Runner Equipped Loadout Panel
-  const selRangeId = runnerWeaponRange(sel), selRange = RANGE_CLASSES[selRangeId], selRangeCol = rangeColorVar(selRangeId);
+  // 1. Equipped Loadout Panel
   const gearEl = document.getElementById("runner-gear-panel");
   gearEl.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="w-3 h-3 rounded-full shrink-0" style="background:${sel.accent}"></span>
-        <span class="font-display text-sm font-bold tracking-wide truncate">${sel.name.toUpperCase()} LOADOUT</span>
-        <span class="arcade-badge" style="color:${selRangeCol};border-color:color-mix(in srgb, ${selRangeCol} 45%, var(--border));">
-          ${RANGE_ICONS[selRangeId] || ""}<span>${selRange.label}</span>
-        </span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="arcade-badge arcade-badge--shards tabular-nums">${sel.shards}S</span>
-        ${modBenchUnlocked
-          ? `<span class="arcade-badge" style="color:var(--mod-accent);border-color:color-mix(in srgb, var(--mod-accent) 45%, var(--border));" title="Ripperdoc Mod Splicer active: ¥75 + 20S">⚡ SPLICER</span>`
-          : ""}
-      </div>
+      <span class="side-head">${isPreview ? "STARTER LOADOUT" : "EQUIPPED LOADOUT"}</span>
+      ${!isPreview && modBenchUnlocked
+        ? `<span class="arcade-badge" style="color:var(--mod-accent);border-color:color-mix(in srgb, var(--mod-accent) 45%, var(--border));" title="Ripperdoc Mod Splicer active: ¥75 + 20S">⚡ SPLICER</span>`
+        : ""}
     </div>
 
     <div class="space-y-2">
@@ -194,11 +442,11 @@ function renderInventoryTab() {
             ${isDeg ? `<span class="arcade-badge arcade-badge--error">⚠ DEGRADED SLOT</span>` : ""}
           </div>`;
         }
-        const rar = RARITIES[it.rarityIdx], rarCol = rarityColorVar(it.rarityIdx);
-        const upCost = itemUpgradeCost(it), canUp = sel.shards >= upCost;
+        const rarCol = rarityColorVar(it.rarityIdx);
+        const upCost = itemUpgradeCost(it), canUp = !isPreview && sel.shards >= upCost;
         const sub = it.subtype ? EQUIP_SUBTYPES[it.subtype] : null;
-        const canSplice = modBenchUnlocked && game.nuyen >= 75 && sel.shards >= 20;
-        const needsRepair = isDeg && it.durability < 100;
+        const canSplice = !isPreview && modBenchUnlocked && game.nuyen >= 75 && sel.shards >= 20;
+        const needsRepair = !isPreview && isDeg && it.durability < 100;
         const repCost = Math.max(15, Math.round((100 - it.durability) * 1.2));
         const durCol = it.durability < 50 ? "var(--error)" : it.durability < 80 ? "var(--warning)" : "var(--success)";
 
@@ -214,7 +462,6 @@ function renderInventoryTab() {
               </div>
 
               ${renderItemStatChips(it)}
-
               ${it.mod ? `<div class="mod-chip" title="${it.mod.desc}">⚡ ${it.mod.label}</div>` : ""}
 
               ${isDeg ? `
@@ -230,47 +477,50 @@ function renderInventoryTab() {
             </div>
           </div>
 
-          <div class="shrink-0 flex flex-col gap-1.5">
-            <button type="button" data-upgrade="${slot}" ${canUp ? "" : "disabled"} class="arcade-btn arcade-btn-sm ${canUp ? "arcade-btn-primary" : ""}" title="Upgrade item stats using ${sel.name}'s Personal Shards">
-              +1 (${upCost}S)
-            </button>
-            ${needsRepair ? `
-              <button type="button" data-repair="${slot}" ${game.nuyen >= repCost ? "" : "disabled"} class="arcade-btn arcade-btn-sm arcade-btn-warning" title="Restore durability to 100% using shared Squad Nuyen">
-                Repair ¥${repCost}
-              </button>` : ""}
-            ${modBenchUnlocked ? `
-              <button type="button" data-splice="${slot}" ${canSplice ? "" : "disabled"} class="arcade-btn arcade-btn-sm" style="${canSplice ? "color:var(--mod-accent);border-color:color-mix(in srgb, var(--mod-accent) 55%, var(--border));" : ""}" title="Splice or reroll Gear Mod (¥75 Squad + 20S Personal)">
-                ${it.mod ? "Re-Mod" : "+Mod"}
-              </button>` : ""}
-          </div>
+          ${!isPreview ? `
+            <div class="shrink-0 flex flex-col gap-1.5">
+              <button type="button" data-upgrade="${slot}" ${canUp ? "" : "disabled"} class="arcade-btn arcade-btn-sm ${canUp ? "arcade-btn-primary" : ""}">
+                +1 (${upCost}S)
+              </button>
+              ${needsRepair ? `
+                <button type="button" data-repair="${slot}" ${game.nuyen >= repCost ? "" : "disabled"} class="arcade-btn arcade-btn-sm arcade-btn-warning">
+                  Repair ¥${repCost}
+                </button>` : ""}
+              ${modBenchUnlocked ? `
+                <button type="button" data-splice="${slot}" ${canSplice ? "" : "disabled"} class="arcade-btn arcade-btn-sm" style="${canSplice ? "color:var(--mod-accent);border-color:color-mix(in srgb, var(--mod-accent) 55%, var(--border));" : ""}">
+                  ${it.mod ? "Re-Mod" : "+Mod"}
+                </button>` : ""}
+            </div>` : ""}
         </div>`;
       }).join("")}
     </div>`;
 
-  gearEl.querySelectorAll("[data-upgrade]").forEach(btn => btn.addEventListener("click", () => {
-    const it = sel.equip[btn.dataset.upgrade]; if (!it) return;
-    const cost = itemUpgradeCost(it); if (sel.shards < cost) return;
-    sel.shards -= cost; it.level++;
-    for (const k of Object.keys(it.stats)) if (it.stats[k] > 0) it.stats[k] = Math.max(it.stats[k] + 1, Math.round(it.stats[k] * 1.18));
-    refreshAllUi();
-  }));
-  gearEl.querySelectorAll("[data-repair]").forEach(btn => btn.addEventListener("click", () => {
-    const it = sel.equip[btn.dataset.repair]; if (!it) return;
-    const repCost = Math.max(15, Math.round((100 - it.durability) * 1.2));
-    if (game.nuyen < repCost) return;
-    game.nuyen -= repCost; it.durability = 100;
-    showToast(`REPAIRED ${it.name.toUpperCase()} TO 100%!`, "var(--success)"); refreshAllUi();
-  }));
-  gearEl.querySelectorAll("[data-splice]").forEach(btn => btn.addEventListener("click", () => {
-    const it = sel.equip[btn.dataset.splice]; if (!it || !hasModSplicerAccess()) return;
-    if (game.nuyen < 75 || sel.shards < 20) return;
-    game.nuyen -= 75; sel.shards -= 20;
-    const choices = ITEM_MODS.filter(m => !it.mod || m.key !== it.mod.key);
-    it.mod = choices[Math.floor(Math.random() * choices.length)];
-    showToast(`RIPPERDOC MOD SPLICED: ${it.mod.label.toUpperCase()}!`, "var(--mod-accent)"); refreshAllUi();
-  }));
+  if (!isPreview) {
+    gearEl.querySelectorAll("[data-upgrade]").forEach(btn => btn.addEventListener("click", () => {
+      const it = sel.equip[btn.dataset.upgrade]; if (!it) return;
+      const cost = itemUpgradeCost(it); if (sel.shards < cost) return;
+      sel.shards -= cost; it.level++;
+      for (const k of Object.keys(it.stats)) if (it.stats[k] > 0) it.stats[k] = Math.max(it.stats[k] + 1, Math.round(it.stats[k] * 1.18));
+      refreshAllUi();
+    }));
+    gearEl.querySelectorAll("[data-repair]").forEach(btn => btn.addEventListener("click", () => {
+      const it = sel.equip[btn.dataset.repair]; if (!it) return;
+      const repCost = Math.max(15, Math.round((100 - it.durability) * 1.2));
+      if (game.nuyen < repCost) return;
+      game.nuyen -= repCost; it.durability = 100;
+      showToast(`REPAIRED ${it.name.toUpperCase()} TO 100%!`, "var(--success)"); refreshAllUi();
+    }));
+    gearEl.querySelectorAll("[data-splice]").forEach(btn => btn.addEventListener("click", () => {
+      const it = sel.equip[btn.dataset.splice]; if (!it || !hasModSplicerAccess()) return;
+      if (game.nuyen < 75 || sel.shards < 20) return;
+      game.nuyen -= 75; sel.shards -= 20;
+      const choices = ITEM_MODS.filter(m => !it.mod || m.key !== it.mod.key);
+      it.mod = choices[Math.floor(Math.random() * choices.length)];
+      showToast(`RIPPERDOC MOD SPLICED: ${it.mod.label.toUpperCase()}!`, "var(--mod-accent)"); refreshAllUi();
+    }));
+  }
 
-  // 4. Slot Filter Tabs + Live Slot Counts
+  // 2. Slot Filter Tabs + Armory Vault
   const counts = {
     all: game.inventory.length,
     weapon: game.inventory.filter(i => i.slot === "weapon").length,
@@ -286,7 +536,6 @@ function renderInventoryTab() {
     if (cEl) cEl.textContent = counts[f] ?? 0;
   });
 
-  // 5. Inventory Vault Grid
   const filtered = game.inventory.filter(it => game.slotFilter === "all" || it.slot === game.slotFilter);
   const invEl = document.getElementById("inventory-grid");
   invEl.innerHTML = filtered.length ? filtered.map(it => {
@@ -295,14 +544,15 @@ function renderInventoryTab() {
     const licensed = canRunnerEquip(sel, it);
     const delta = itemPowerScore(it) - itemPowerScore(sel.equip[it.slot]);
     const deltaPill = delta > 0
-      ? `<span class="pwr-delta pwr-delta--up" title="Power score vs. ${sel.name}'s current ${it.slot}">▲ +${delta}</span>`
+      ? `<span class="pwr-delta pwr-delta--up">▲ +${delta}</span>`
       : delta < 0
-        ? `<span class="pwr-delta pwr-delta--down" title="Power score vs. ${sel.name}'s current ${it.slot}">▼ ${delta}</span>`
+        ? `<span class="pwr-delta pwr-delta--down">▼ ${delta}</span>`
         : `<span class="pwr-delta pwr-delta--even">= 0</span>`;
     const scrap = itemScrapReward(it);
     const isShardScrap = scrap.currency === "shards";
     const scrapLbl = isShardScrap ? `Scrap +${scrap.amount}S` : `Scrap +¥${scrap.amount}`;
     const slotLabel = it.slot === "rig" ? "ACCESSORY" : it.slot.toUpperCase();
+    const canEqNow = !isPreview && licensed;
 
     return `<article class="gear-card ${licensed ? "" : "is-locked"}" style="--item-color:${rarCol}">
       <div class="space-y-2">
@@ -311,7 +561,7 @@ function renderInventoryTab() {
             <span class="gear-slot-icon" aria-hidden="true">${SLOT_ICONS[it.slot]}</span>
             <div class="min-w-0">
               <div class="font-display text-sm font-bold leading-tight truncate" style="color:${rarCol}">${it.name}${it.level > 1 ? ` +${it.level - 1}` : ""}</div>
-              <div class="font-mono text-[0.68rem] text-[var(--muted-foreground)] mt-0.5">${rar.name.toUpperCase()} ${slotLabel} • <strong>TIER ${it.waveTier}</strong></div>
+              <div class="font-mono text-[0.68rem] text-[var(--muted-foreground)] mt-0.5">${rar.name.toUpperCase()} ${slotLabel} · <strong>TIER ${it.waveTier}</strong></div>
             </div>
           </div>
           ${deltaPill}
@@ -323,47 +573,62 @@ function renderInventoryTab() {
         </div>
 
         ${renderItemStatChips(it)}
-
         ${it.mod ? `<div class="mod-chip" title="${it.mod.desc}">⚡ ${it.mod.label}</div>` : ""}
       </div>
 
       <div class="flex items-center gap-1.5 pt-2 border-t border-[var(--border)]">
-        <button type="button" data-equip="${it.id}" ${licensed ? "" : "disabled"} class="arcade-btn arcade-btn-sm flex-1 ${licensed && delta > 0 ? "arcade-btn-primary" : ""}">
-          ${licensed ? `Equip on ${sel.name}` : `License Required`}
+        <button type="button" data-equip="${it.id}" ${canEqNow ? "" : "disabled"} class="arcade-btn arcade-btn-sm flex-1 ${canEqNow && delta > 0 ? "arcade-btn-primary" : ""}">
+          ${isPreview ? "Recruit to Equip" : licensed ? `Equip` : `License Required`}
         </button>
-        <button type="button" data-salvage="${it.id}" class="arcade-btn arcade-btn-sm tabular-nums ${isShardScrap ? "text-shards" : "text-nuyen"}" title="${isShardScrap ? `Scrap Tier ${it.waveTier} item for Personal Shards on ${sel.name}` : `Scrap Tier ${it.waveTier} item for Shared Squad Nuyen`}">
-          ${scrapLbl}
-        </button>
+        ${!isPreview ? `<button type="button" data-salvage="${it.id}" class="arcade-btn arcade-btn-sm tabular-nums ${isShardScrap ? "text-shards" : "text-nuyen"}">${scrapLbl}</button>` : ""}
       </div>
     </article>`;
   }).join("") : `
-    <div class="col-span-full arcade-card p-8 text-center space-y-2">
-      <div class="font-display text-sm font-bold tracking-wider text-[var(--foreground)]">
+    <div class="col-span-full arcade-card p-6 text-center space-y-2">
+      <div class="font-display text-sm font-bold tracking-wider">
         ${game.inventory.length ? `NO ${({ weapon: "WEAPONS", rig: "ACCESSORIES", armor: "ARMOR" }[game.slotFilter] || "ITEMS")} IN ARMORY` : "ARMORY VAULT EMPTY"}
       </div>
-      <p class="text-xs text-[var(--muted-foreground)] max-w-sm mx-auto">
-        ${game.inventory.length
-          ? "Switch back to ALL to view items in other slots, or deploy on a Fixer Gig for new drops."
-          : "Deploy on a Fixer Gig to earn combat loot drops and upgrade your squad."}
-      </p>
       ${game.inventory.length ? `<button type="button" id="btn-inv-show-all" class="arcade-btn arcade-btn-sm mt-1">Show All (${game.inventory.length})</button>` : ""}
     </div>`;
 
   const showAllBtn = document.getElementById("btn-inv-show-all");
-  if (showAllBtn) showAllBtn.addEventListener("click", () => { game.slotFilter = "all"; renderInventoryTab(); });
+  if (showAllBtn) showAllBtn.addEventListener("click", () => { game.slotFilter = "all"; renderRunnerGearLayer(); });
 
-  invEl.querySelectorAll("[data-equip]").forEach(btn => btn.addEventListener("click", () => {
-    const idx = game.inventory.findIndex(i => i.id === Number(btn.dataset.equip)); if (idx < 0) return;
-    const item = game.inventory[idx];
-    if (!canRunnerEquip(sel, item)) return;
-    game.inventory.splice(idx, 1);
-    const prev = sel.equip[item.slot]; sel.equip[item.slot] = item; if (prev) game.inventory.unshift(prev);
-    refreshAllUi();
-  }));
-  invEl.querySelectorAll("[data-salvage]").forEach(btn => btn.addEventListener("click", () => {
-    const idx = game.inventory.findIndex(i => i.id === Number(btn.dataset.salvage)); if (idx < 0) return;
-    const it = game.inventory.splice(idx, 1)[0], rw = scrapItemToEconomy(it, sel);
-    showToast(`SCRAPPED T${it.waveTier} ${it.name} → ${rw.currency === "shards" ? `+${rw.amount} SHARDS TO ${sel.name.toUpperCase()}` : `+¥${rw.amount}`}`, rw.currency === "shards" ? "var(--shards)" : "var(--nuyen)");
-    refreshAllUi();
-  }));
+  if (!isPreview) {
+    invEl.querySelectorAll("[data-equip]").forEach(btn => btn.addEventListener("click", () => {
+      const idx = game.inventory.findIndex(i => i.id === Number(btn.dataset.equip)); if (idx < 0) return;
+      const item = game.inventory[idx];
+      if (!canRunnerEquip(sel, item)) return;
+      game.inventory.splice(idx, 1);
+      const prev = sel.equip[item.slot]; sel.equip[item.slot] = item; if (prev) game.inventory.unshift(prev);
+      refreshAllUi();
+    }));
+    invEl.querySelectorAll("[data-salvage]").forEach(btn => btn.addEventListener("click", () => {
+      const idx = game.inventory.findIndex(i => i.id === Number(btn.dataset.salvage)); if (idx < 0) return;
+      const it = game.inventory.splice(idx, 1)[0], rw = scrapItemToEconomy(it, sel);
+      showToast(`SCRAPPED T${it.waveTier} ${it.name} → ${rw.currency === "shards" ? `+${rw.amount} SHARDS TO ${sel.name.toUpperCase()}` : `+¥${rw.amount}`}`, rw.currency === "shards" ? "var(--shards)" : "var(--nuyen)");
+      refreshAllUi();
+    }));
+  }
+}
+
+function renderInventoryTab() { renderRunnerGearLayer(); }
+
+function renderSquadScreen() {
+  if (game.mode !== "management" || game.mtab !== "squad") return;
+  const inRunner = game.squadView === "runner";
+  document.getElementById("squad-overview-layer").classList.toggle("hidden", inRunner);
+  document.getElementById("runner-manage-layer").classList.toggle("hidden", !inRunner);
+
+  if (!inRunner) {
+    renderSquadOverviewLayer();
+    return;
+  }
+
+  const r = managedRunner();
+  if (!r) { closeRunnerDetail(); return; }
+  renderRunnerDetailHeader(r);
+  if (game.runnerTab === "overview") renderRunnerOverviewLayer();
+  else if (game.runnerTab === "licenses") renderNodeInspector();
+  else if (game.runnerTab === "gear") renderRunnerGearLayer();
 }

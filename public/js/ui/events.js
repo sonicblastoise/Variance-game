@@ -7,11 +7,9 @@ document.getElementById("btn-discovery-ok").addEventListener("click", () => { cl
 document.getElementById("discovery-modal").addEventListener("close", () => { showNextDiscovery(); });
 document.querySelectorAll(".mtab-btn").forEach(b => b.addEventListener("click", () => setManagementTab(b.dataset.mtab)));
 document.querySelectorAll(".hubside-btn").forEach(b => b.addEventListener("click", () => setHubSideTab(b.dataset.hubside)));
-document.querySelectorAll(".slotfilter-btn").forEach(b => b.addEventListener("click", () => { game.slotFilter = b.dataset.slotfilter; renderInventoryTab(); }));
+document.querySelectorAll(".rtab-btn").forEach(b => b.addEventListener("click", () => setRunnerTab(b.dataset.rtab)));
+document.querySelectorAll(".slotfilter-btn").forEach(b => b.addEventListener("click", () => { game.slotFilter = b.dataset.slotfilter; renderRunnerGearLayer(); }));
 document.getElementById("btn-focus-runner").addEventListener("click", fitClassBoard);
-document.getElementById("cur-runner-wallet").addEventListener("click", () => {
-  if (game.mode === "management") setManagementTab("boards");
-});
 
 document.getElementById("btn-header-gigs").addEventListener("click", () => setManagementTab("gigs"));
 document.getElementById("btn-speed").addEventListener("click", () => { const sp = [1, 2, 4]; game.speed = sp[(sp.indexOf(game.speed) + 1) % sp.length]; document.getElementById("btn-speed").textContent = `${game.speed}×`; });
@@ -28,7 +26,7 @@ document.getElementById("btn-tactical-surge").addEventListener("click", () => {
   showToast("⚡ TACTICAL OVERDRIVE: +55% DMG, +35% HASTE (7s)!", "#ffaa1c"); refreshCombatUi();
 });
 document.getElementById("btn-respec-branches").addEventListener("click", () => {
-  const cur = boardRunner(); if (!cur) return;
+  const cur = boardRunner(); if (!cur || cur.isPreview) return;
   const bTiles = BOARD_TILES[cur.viewingBoard] || [];
   let refS = 0, refC = 0, removed = 0;
   for (const t of bTiles) {
@@ -47,22 +45,23 @@ document.getElementById("btn-respec-branches").addEventListener("click", () => {
   } else showToast(`NO SPENT LICENSES ON THIS BOARD TO RESPEC`, "#ffaa1c");
 });
 document.getElementById("btn-auto-equip-all").addEventListener("click", () => {
+  const r = managedRunner();
+  if (!r || r.isPreview) return;
   let n = 0;
-  for (const r of activeRunners()) {
-    for (const slot of ["weapon", "rig", "armor"]) {
-      const cands = game.inventory.filter(i => i.slot === slot && canRunnerEquip(r, i)).sort((a, b) => itemPowerScore(b) - itemPowerScore(a));
-      if (cands.length && itemPowerScore(cands[0]) > itemPowerScore(r.equip[slot])) {
-        const idx = game.inventory.findIndex(i => i.id === cands[0].id);
-        const item = game.inventory.splice(idx, 1)[0], prev = r.equip[slot];
-        r.equip[slot] = item; if (prev) game.inventory.unshift(prev); n++;
-      }
+  for (const slot of ["weapon", "rig", "armor"]) {
+    const cands = game.inventory.filter(i => i.slot === slot && canRunnerEquip(r, i)).sort((a, b) => itemPowerScore(b) - itemPowerScore(a));
+    if (cands.length && itemPowerScore(cands[0]) > itemPowerScore(r.equip[slot])) {
+      const idx = game.inventory.findIndex(i => i.id === cands[0].id);
+      const item = game.inventory.splice(idx, 1)[0], prev = r.equip[slot];
+      r.equip[slot] = item; if (prev) game.inventory.unshift(prev); n++;
     }
   }
-  showToast(n ? `AUTO-EQUIPPED ${n} LICENSED UPGRADE(S)` : "ACTIVE SQUAD ALREADY OPTIMIZED", "#24ff8a"); refreshAllUi();
+  showToast(n ? `EQUIPPED ${n} UPGRADE(S) ON ${r.name.toUpperCase()}` : `${r.name.toUpperCase()} ALREADY OPTIMIZED`, "#24ff8a");
+  refreshAllUi();
 });
 document.getElementById("btn-salvage-junk").addEventListener("click", () => {
-  if (!game.inventory.length) return;
-  const sel = game.roster.find(r => r.id === game.selectedRunnerId) || game.roster[0];
+  const sel = managedRunner();
+  if (!sel || sel.isPreview || !game.inventory.length) return;
   let ny = 0, sh = 0, cnt = game.inventory.length;
   for (const it of game.inventory) {
     const rw = scrapItemToEconomy(it, sel);

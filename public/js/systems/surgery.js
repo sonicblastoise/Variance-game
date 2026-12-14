@@ -6,6 +6,7 @@
 // =========================================================================
 function canStartCrossBoard(r, targetBoardId) {
   if (!r || !CLASS_BOARDS[targetBoardId]) return { ok: false, reason: "Invalid board" };
+  if (r.isPreview) return { ok: false, reason: "Recruit to Bench first" };
   if (r.unlockedBoards.has(targetBoardId)) return { ok: false, reason: "Already unlocked" };
   if (r.crossBoardJob) return { ok: false, reason: `In Surgery (${r.crossBoardJob.daysLeft}d left)` };
   if (game.activeIds.includes(r.id) && game.activeIds.length <= 1) return { ok: false, reason: "Need ≥2 Active Runners (surgery benches Runner for 6 Days)" };

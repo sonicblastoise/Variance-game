@@ -3,42 +3,19 @@
 // Load order is defined in public/index.html; see AGENTS.md before reordering.
 
 function renderNodeInspector() {
-  if (game.mode !== "management" || game.mtab !== "boards") return;
+  if (!isLicenseBoardVisible()) return;
   const cur = boardRunner(); if (!cur) return;
+  const isPreview = !!cur.isPreview;
   if (!cur.unlockedBoards.has(cur.viewingBoard)) cur.viewingBoard = cur.primaryBoard;
   const boardDef = CLASS_BOARDS[cur.viewingBoard];
   const curTiles = BOARD_TILES[cur.viewingBoard];
 
   // Live Ready-Now counter on Filter Bar
-  const readyCount = curTiles.filter(t => !cur.unlockedNodes.has(t.id) && canUnlockTileFor(cur, t).ok).length;
+  const readyCount = isPreview ? 0 : curTiles.filter(t => !cur.unlockedNodes.has(t.id) && canUnlockTileFor(cur, t).ok).length;
   const readyBadge = document.getElementById("board-ready-count");
   if (readyBadge) readyBadge.textContent = readyCount > 0 ? `(${readyCount})` : "";
 
-  // 1. Runner Selector Bar (Individual Personal Shards & Cores!)
-  const barEl = document.getElementById("board-runner-bar");
-  barEl.innerHTML = game.roster.map(r => {
-    const sel = r.id === cur.id, bd = CLASS_BOARDS[r.primaryBoard];
-    return `<button type="button" data-boardrunner="${r.id}" class="board-runner-pill ${sel ? "is-active" : ""}" style="--runner-accent:${r.accent}">
-      <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:${r.accent}"></span>
-      <span>${r.name}</span>
-      <span class="font-mono text-shards tabular-nums">${r.shards}S</span>
-      ${r.cores > 0 ? `<span class="font-mono text-cores tabular-nums">${r.cores}C</span>` : ""}
-      ${r.crossBoardJob
-        ? `<span class="font-mono text-cores">SURG ${r.crossBoardJob.daysLeft}d</span>`
-        : `<span class="font-mono text-[0.68rem]" style="color:color-mix(in srgb, ${bd.color} var(--accent-mix), var(--foreground))">${bd.short}</span>`}
-    </button>`;
-  }).join("");
-  barEl.querySelectorAll("[data-boardrunner]").forEach(btn => btn.addEventListener("click", () => {
-    game.boardRunnerId = btn.dataset.boardrunner;
-    const nextR = boardRunner();
-    nextR.viewingBoard = nextR.primaryBoard;
-    const t0 = BOARD_TILES[nextR.viewingBoard].find(t => !nextR.unlockedNodes.has(t.id) && isTileAdjacentToRunner(nextR, t)) || TILE_BY_ID[nextR.startNodeId];
-    game.selectedNodeId = t0 ? t0.id : BOARD_TILES[nextR.viewingBoard][0].id;
-    fitClassBoard();
-    refreshAllUi();
-  }));
-
-  // 2. Unlocked Board Switcher (if this Runner completed Cross-Board Surgery!)
+  // Unlocked Board Switcher (only shown if Runner completed Cross-Board Surgery)
   const swEl = document.getElementById("board-switch-bar");
   swEl.innerHTML = [...cur.unlockedBoards].map(bid => {
     const b = CLASS_BOARDS[bid], act = cur.viewingBoard === bid;
@@ -165,9 +142,18 @@ function renderNodeInspector() {
     b.addEventListener("click", () => focusBoardQuadrant(Number(b.dataset.focusquad)));
   });
 
+  const respecBtn = document.getElementById("btn-respec-branches");
+  if (respecBtn) respecBtn.disabled = isPreview;
+
   // 6. Cross-Board Neural Surgery Panel (Costly: Mod Slot + Resources + 6 Days + Random Slot Degradation!)
   const cbEl = document.getElementById("cross-board-panel");
   const lockedBoards = Object.values(CLASS_BOARDS).filter(b => !cur.unlockedBoards.has(b.id));
+  if (isPreview) {
+    cbEl.innerHTML = `
+      <div class="font-display text-xs font-bold tracking-wider text-[var(--muted-foreground)]">CROSS-BOARD NEURAL SURGERY</div>
+      <div class="text-xs text-[var(--muted-foreground)] leading-snug">Recruit this runner to the Safehouse Bench before performing Cross-Board Surgery.</div>`;
+    return;
+  }
   if (cur.crossBoardJob) {
     const tb = CLASS_BOARDS[cur.crossBoardJob.targetBoard];
     cbEl.innerHTML = `

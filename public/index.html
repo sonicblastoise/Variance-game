@@ -197,15 +197,6 @@
         <span class="font-bold text-nuyen">¥<span id="cur-nuyen">240</span></span>
       </div>
 
-      <!-- Selected Runner Personal Shards & Cores (click jumps to License Boards) -->
-      <button id="cur-runner-wallet" type="button" class="wallet-chip wallet-chip--runner tabular-nums" title="Selected Runner's Personal Data Shards & Black-ICE Cores — click to open License Board">
-        <span id="cur-runner-dot" class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:#1cf2ff;"></span>
-        <span id="cur-runner-name" class="font-display font-bold text-xs tracking-wide">Vesper</span>
-        <span class="wallet-sep" aria-hidden="true"></span>
-        <span class="font-bold text-shards"><span id="cur-shards">65</span><span class="opacity-75 text-[0.68rem]">S</span></span>
-        <span class="font-bold text-cores"><span id="cur-cores">0</span><span class="opacity-75 text-[0.68rem]">C</span></span>
-      </button>
-
       <!-- Management CTA -->
       <button id="btn-header-gigs" type="button" class="arcade-btn arcade-btn-primary">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.5l8 4.5-8 4.5V1.5z"/></svg>
@@ -263,29 +254,19 @@
   <div id="global-toast" role="status" aria-live="polite" class="arcade-toast hidden"></div>
 
   <!-- =======================================================================
-       MODE 1: MANAGEMENT LAYER — SPRAWL HUB (Combat Paused)
+       MODE 1: MANAGEMENT LAYER (SPRAWL / SQUAD / FIXER GIGS)
        ======================================================================= -->
   <div id="mode-management" class="flex-1 min-h-0 flex flex-col overflow-hidden">
-    <nav class="arcade-nav shrink-0 px-3 flex items-center justify-between gap-2" aria-label="Sprawl Management Sections">
+    <nav class="arcade-nav shrink-0 px-3 flex items-center justify-between gap-2" aria-label="Primary Sections">
       <div class="flex items-center gap-0.5 overflow-x-auto whitespace-nowrap">
         <button type="button" data-mtab="district" class="mtab-btn">
           <svg class="mtab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          <span>SPRAWL DISTRICT</span>
-          <span id="hub-recruit-ping" class="hidden px-1.5 py-0.5 rounded-full text-[0.65rem] font-mono font-bold text-white" style="background:var(--cores);">!</span>
-        </button>
-        <button type="button" data-mtab="training" class="mtab-btn">
-          <svg class="mtab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-          <span>TRAINING &amp; SKILLS</span>
-        </button>
-        <button type="button" data-mtab="boards" class="mtab-btn">
-          <svg class="mtab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
-          <span>LICENSE BOARDS</span>
-          <span id="nav-nodes-badge" class="mtab-count tabular-nums">1/64</span>
+          <span>SPRAWL</span>
         </button>
         <button type="button" data-mtab="squad" class="mtab-btn">
-          <svg class="mtab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>SQUAD &amp; GEAR</span>
-          <span id="inv-badge" class="mtab-count tabular-nums">0</span>
+          <svg class="mtab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>SQUAD</span>
+          <span id="squad-recruit-ping" class="hidden px-1.5 py-0.5 rounded-full text-[0.65rem] font-mono font-bold text-white" style="background:var(--cores);">!</span>
         </button>
         <button type="button" data-mtab="gigs" class="mtab-btn">
           <svg class="mtab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg>
@@ -296,7 +277,7 @@
 
     <main class="flex-1 min-h-0 overflow-hidden relative">
 
-      <!-- TAB A: SPRAWL DISTRICT -->
+      <!-- SCREEN 1: SPRAWL MANAGEMENT -->
       <div id="mpanel-district" class="h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
         <div class="lg:col-span-7 xl:col-span-8 relative h-[420px] sm:h-[460px] shrink-0 lg:h-full lg:min-h-0 border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col overflow-hidden">
           <div id="hub-fixer-rep-bar" class="rep-strip shrink-0" aria-label="Fixer reputation"></div>
@@ -310,128 +291,147 @@
         <aside class="lg:col-span-5 xl:col-span-4 shrink-0 lg:h-full lg:overflow-y-auto p-3 bg-[var(--card)] flex flex-col gap-2.5">
           <div class="hubside-strip shrink-0" role="group" aria-label="District sidebar">
             <button type="button" data-hubside="build" class="hubside-btn">PLOT</button>
-            <button type="button" data-hubside="recruits" class="hubside-btn">RECRUITS <span id="side-recruit-count" class="hubside-count"></span></button>
             <button type="button" data-hubside="ledger" class="hubside-btn">DISCOVERIES</button>
           </div>
           <div id="hub-side-build" class="space-y-2.5"></div>
-          <div id="hub-side-recruits" class="hidden space-y-2.5"></div>
           <div id="hub-side-ledger" class="hidden space-y-2.5"></div>
         </aside>
       </div>
 
-      <!-- TAB B: TRAINING & SKILLS -->
-      <div id="mpanel-training" class="hidden h-full overflow-y-auto p-3.5 bg-[var(--background)]">
-        <div id="training-content" class="max-w-5xl mx-auto space-y-3"></div>
-      </div>
+      <!-- SCREEN 2: SQUAD MANAGEMENT (LAYER 1: ROSTER & RECRUITMENT -> LAYER 2: RUNNER MANAGEMENT) -->
+      <div id="mpanel-squad" class="hidden h-full flex flex-col overflow-hidden">
 
-      <!-- TAB C: CLASS-SPECIFIC 8x8 CARTESIAN LICENSE BOARDS (INDIVIDUAL PER RUNNER!) -->
-      <div id="mpanel-boards" class="hidden h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
-        <div class="lg:col-span-8 flex flex-col h-[460px] sm:h-[520px] shrink-0 lg:h-full lg:min-h-0 border-b lg:border-b-0 lg:border-r border-[var(--border)] overflow-hidden">
-          <!-- Runner Selector Bar (Individual Shards/Cores + Board Tabs for crossed Runners!) -->
-          <div class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div id="board-runner-bar" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap"></div>
-            <div class="flex items-center gap-2 shrink-0">
-              <div id="board-switch-bar" class="flex items-center gap-1"></div>
-              <div class="board-zoom-group" role="group" aria-label="Board zoom controls">
-                <button id="btn-board-zoom-out" type="button" class="board-zoom-btn" title="Zoom out (-)" aria-label="Zoom out">−</button>
-                <span id="board-zoom-label" class="font-mono text-[0.68rem] font-bold text-[var(--muted-foreground)] px-1 tabular-nums">78%</span>
-                <button id="btn-board-zoom-in" type="button" class="board-zoom-btn" title="Zoom in (+)" aria-label="Zoom in">+</button>
-                <button id="btn-focus-runner" type="button" class="board-zoom-btn" title="Fit entire 8×8 board (0 or F)">FIT</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Board Filter & Search Toolbar -->
-          <div class="board-filter-bar shrink-0">
-            <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Highlight board tiles">
-              <button type="button" data-boardfilter="all" class="board-filter-btn is-active" aria-pressed="true">ALL</button>
-              <button type="button" data-boardfilter="ready" class="board-filter-btn" aria-pressed="false">★ READY NOW <span id="board-ready-count" class="font-mono opacity-85"></span></button>
-              <button type="button" data-boardfilter="license" class="board-filter-btn" aria-pressed="false">◆ LICENSES</button>
-              <button type="button" data-boardfilter="skill" class="board-filter-btn" aria-pressed="false">⚡ SKILLS</button>
-              <button type="button" data-boardfilter="element" class="board-filter-btn" aria-pressed="false">❖ ELEMENT / CORES</button>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <input id="board-search-input" type="search" class="board-search-input" placeholder="Search tiles..." aria-label="Search license board tiles" />
-            </div>
-          </div>
-
-          <div class="relative flex-1 min-h-[240px] w-full overflow-hidden">
-            <canvas id="board-canvas" class="block w-full h-full cursor-grab"></canvas>
-            <div id="board-hover-peek" class="board-hover-peek hidden"></div>
-            <div class="pointer-events-none absolute bottom-2 left-2 right-2 sm:right-auto flex flex-wrap items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-[var(--card-elevated)]/92 border border-[var(--border-strong)] text-[0.7rem] font-mono text-[var(--muted-foreground)] shadow-md">
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--nuyen);"></span>License</span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--shards);"></span>Augment</span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--skill);"></span>Skill</span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--cores);"></span>Element / Core</span>
-              <span class="hidden sm:inline">• Drag / WASD: Pan • Wheel / +−: Zoom • Enter / Dbl-Click: Unlock</span>
-            </div>
-          </div>
-        </div>
-
-        <aside class="lg:col-span-4 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 bg-[var(--card)] flex flex-col gap-3">
-          <div id="board-runner-summary" class="arcade-well p-3 space-y-2"></div>
-          <div id="node-inspector" class="space-y-2.5"></div>
-          <div class="arcade-well p-3 space-y-2">
+        <!-- LAYER 1: SQUAD OVERVIEW (ROSTER PANE + RECRUITMENT PANE) -->
+        <div id="squad-overview-layer" class="h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
+          <!-- Owned Roster Pane -->
+          <section class="lg:col-span-7 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 border-b lg:border-b-0 lg:border-r border-[var(--border)] bg-[var(--background)] space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-display font-bold tracking-wider text-[var(--muted-foreground)]">QUADRANT PROGRESS</span>
-              <button id="btn-respec-branches" type="button" class="arcade-btn arcade-btn-sm text-warning">Respec Board</button>
-            </div>
-            <div id="board-status-list" class="space-y-1.5"></div>
-          </div>
-          <div id="cross-board-panel" class="arcade-well p-3 space-y-2"></div>
-        </aside>
-      </div>
-
-      <!-- TAB D: SQUAD (ACTIVE 5 + BENCH), LICENSE-GATED GEAR, DEGRADATION & MOD SPLICER -->
-      <div id="mpanel-squad" class="hidden h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
-        <div class="lg:col-span-5 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 border-b lg:border-b-0 lg:border-r border-[var(--border)] space-y-3.5 bg-[var(--card)]">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="font-display text-xs font-bold tracking-wider text-[var(--foreground)]">ACTIVE SQUAD</span>
-              <span id="squad-active-pill" class="arcade-badge tabular-nums">1 / 5</span>
-            </div>
-            <button id="btn-auto-equip-all" type="button" class="arcade-btn arcade-btn-sm">
-              <span>⚡ Auto-Equip</span>
-            </button>
-          </div>
-          <div id="squad-slots-list" class="space-y-2"></div>
-          <div id="bench-slots-wrap" class="hidden space-y-2 pt-2 border-t border-[var(--border)]">
-            <div class="flex items-center justify-between">
-              <span class="font-display text-xs font-bold tracking-wider text-[var(--muted-foreground)]">SAFEHOUSE BENCH</span>
-              <span class="font-mono text-[0.68rem] text-[var(--muted-foreground)]">Swap into Active Squad</span>
-            </div>
-            <div id="bench-slots-list" class="space-y-1.5"></div>
-          </div>
-          <div id="runner-gear-panel" class="arcade-well p-3 space-y-2.5"></div>
-        </div>
-
-        <div class="lg:col-span-7 shrink-0 lg:h-full flex flex-col lg:overflow-hidden p-3.5 bg-[var(--background)] gap-3">
-          <div class="shrink-0 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="slotfilter-strip" role="group" aria-label="Filter armory by gear slot">
-                <button type="button" data-slotfilter="all" class="slotfilter-btn">ALL <span data-slotcount="all" class="slotfilter-count">0</span></button>
-                <button type="button" data-slotfilter="weapon" class="slotfilter-btn">WEAPONS <span data-slotcount="weapon" class="slotfilter-count">0</span></button>
-                <button type="button" data-slotfilter="rig" class="slotfilter-btn">ACCESSORIES <span data-slotcount="rig" class="slotfilter-count">0</span></button>
-                <button type="button" data-slotfilter="armor" class="slotfilter-btn">ARMOR <span data-slotcount="armor" class="slotfilter-count">0</span></button>
+              <div class="flex items-center gap-2">
+                <span class="font-display text-xs font-bold tracking-wider text-[var(--primary)]">SQUAD ROSTER</span>
+                <span id="squad-active-pill" class="arcade-badge tabular-nums">ACTIVE 1 / 5</span>
               </div>
-              <span id="inv-capacity-badge" class="arcade-badge tabular-nums" title="Armory vault capacity (items over 36 auto-scrap)">0 / 36</span>
+              <span class="font-mono text-xs text-[var(--muted-foreground)]">Select a runner to manage</span>
             </div>
+            <div id="squad-roster-list" class="space-y-2"></div>
+            <div id="bench-roster-wrap" class="hidden space-y-2 pt-2.5 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-xs font-bold tracking-wider text-[var(--muted-foreground)]">SAFEHOUSE BENCH</span>
+                <span id="squad-bench-pill" class="font-mono text-xs text-[var(--muted-foreground)] tabular-nums"></span>
+              </div>
+              <div id="bench-roster-list" class="space-y-2"></div>
+            </div>
+          </section>
 
-            <div class="flex flex-wrap items-center gap-1.5">
-              <label class="flex items-center gap-1.5 text-xs font-mono text-[var(--muted-foreground)] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]">
-                <input id="chk-auto-salvage" type="checkbox" />
-                <span>Auto-Scrap Common</span>
-              </label>
-              <button id="btn-salvage-junk" type="button" class="arcade-btn arcade-btn-sm text-warning">Scrap Unused</button>
-            </div>
+          <!-- Recruitment Pane -->
+          <aside class="lg:col-span-5 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 bg-[var(--card)] space-y-3">
+            <div id="squad-recruitment-pane" class="space-y-3"></div>
+          </aside>
+        </div>
+
+        <!-- LAYER 2: RUNNER MANAGEMENT / DEEP INSPECTION -->
+        <div id="runner-manage-layer" class="hidden h-full flex flex-col overflow-hidden">
+          <!-- Runner Command Header (runner-specific Shards/Cores/Status live ONLY here!) -->
+          <div id="runner-detail-header" class="runner-cmd-bar shrink-0"></div>
+
+          <!-- Runner Layer Sub-Navigation -->
+          <div class="runner-subnav shrink-0" role="tablist" aria-label="Runner Management Layers">
+            <button type="button" data-rtab="overview" class="rtab-btn is-active">SKILLS &amp; TRAINING</button>
+            <button type="button" data-rtab="licenses" class="rtab-btn">LICENSE BOARD <span id="rtab-nodes-count" class="mtab-count tabular-nums">1/64</span></button>
+            <button type="button" data-rtab="gear" class="rtab-btn">GEAR &amp; ARMORY <span id="rtab-inv-count" class="mtab-count tabular-nums">0</span></button>
           </div>
 
-          <div id="scrap-economy-banner" class="shrink-0 flex flex-wrap items-center gap-2 text-xs"></div>
-          <div id="inventory-grid" class="lg:flex-1 lg:overflow-y-auto grid grid-cols-1 xl:grid-cols-2 gap-2.5 content-start pr-1"></div>
+          <div class="flex-1 min-h-0 overflow-hidden relative">
+            <!-- SUB-LAYER 2A: SKILLS & TRAINING -->
+            <div id="rpanel-overview" class="h-full overflow-y-auto p-3.5 bg-[var(--background)]">
+              <div id="runner-overview-content" class="max-w-4xl mx-auto space-y-3"></div>
+            </div>
+
+            <!-- SUB-LAYER 2B: INDIVIDUAL 8x8 CLASS LICENSE BOARD -->
+            <div id="rpanel-licenses" class="hidden h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
+              <div class="lg:col-span-8 flex flex-col h-[460px] sm:h-[520px] shrink-0 lg:h-full lg:min-h-0 border-b lg:border-b-0 lg:border-r border-[var(--border)] overflow-hidden">
+                <div class="board-filter-bar shrink-0">
+                  <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Highlight board tiles">
+                    <div id="board-switch-bar" class="flex items-center gap-1 mr-1"></div>
+                    <button type="button" data-boardfilter="all" class="board-filter-btn is-active" aria-pressed="true">ALL</button>
+                    <button type="button" data-boardfilter="ready" class="board-filter-btn" aria-pressed="false">★ READY <span id="board-ready-count" class="font-mono opacity-85"></span></button>
+                    <button type="button" data-boardfilter="license" class="board-filter-btn" aria-pressed="false">◆ LICENSES</button>
+                    <button type="button" data-boardfilter="skill" class="board-filter-btn" aria-pressed="false">⚡ SKILLS</button>
+                    <button type="button" data-boardfilter="element" class="board-filter-btn" aria-pressed="false">❖ ELEMENT / CORES</button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input id="board-search-input" type="search" class="board-search-input" placeholder="Search tiles..." aria-label="Search license board tiles" />
+                    <div class="board-zoom-group" role="group" aria-label="Board zoom controls">
+                      <button id="btn-board-zoom-out" type="button" class="board-zoom-btn" title="Zoom out (-)" aria-label="Zoom out">−</button>
+                      <span id="board-zoom-label" class="font-mono text-[0.68rem] font-bold text-[var(--muted-foreground)] px-1 tabular-nums">78%</span>
+                      <button id="btn-board-zoom-in" type="button" class="board-zoom-btn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+                      <button id="btn-focus-runner" type="button" class="board-zoom-btn" title="Fit entire 8×8 board (0 or F)">FIT</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="relative flex-1 min-h-[240px] w-full overflow-hidden">
+                  <canvas id="board-canvas" class="block w-full h-full cursor-grab"></canvas>
+                  <div id="board-hover-peek" class="board-hover-peek hidden"></div>
+                  <div class="pointer-events-none absolute bottom-2 left-2 right-2 sm:right-auto flex flex-wrap items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-[var(--card-elevated)]/92 border border-[var(--border-strong)] text-[0.7rem] font-mono text-[var(--muted-foreground)] shadow-md">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--nuyen);"></span>License</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--shards);"></span>Augment</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--skill);"></span>Skill</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs inline-block" style="background:var(--cores);"></span>Element / Core</span>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="lg:col-span-4 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 bg-[var(--card)] flex flex-col gap-3">
+                <div id="board-runner-summary" class="arcade-well p-3 space-y-2"></div>
+                <div id="node-inspector" class="space-y-2.5"></div>
+                <div class="arcade-well p-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-display font-bold tracking-wider text-[var(--muted-foreground)]">QUADRANT PROGRESS</span>
+                    <button id="btn-respec-branches" type="button" class="arcade-btn arcade-btn-sm text-warning">Respec Board</button>
+                  </div>
+                  <div id="board-status-list" class="space-y-1.5"></div>
+                </div>
+                <div id="cross-board-panel" class="arcade-well p-3 space-y-2"></div>
+              </aside>
+            </div>
+
+            <!-- SUB-LAYER 2C: RUNNER GEAR & ARMORY VAULT -->
+            <div id="rpanel-gear" class="hidden h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
+              <div class="lg:col-span-5 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 border-b lg:border-b-0 lg:border-r border-[var(--border)] space-y-3 bg-[var(--card)]">
+                <div id="runner-gear-panel" class="space-y-2.5"></div>
+              </div>
+
+              <div class="lg:col-span-7 shrink-0 lg:h-full flex flex-col lg:overflow-hidden p-3.5 bg-[var(--background)] gap-3">
+                <div class="shrink-0 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div class="slotfilter-strip" role="group" aria-label="Filter armory by gear slot">
+                      <button type="button" data-slotfilter="all" class="slotfilter-btn">ALL <span data-slotcount="all" class="slotfilter-count">0</span></button>
+                      <button type="button" data-slotfilter="weapon" class="slotfilter-btn">WEAPONS <span data-slotcount="weapon" class="slotfilter-count">0</span></button>
+                      <button type="button" data-slotfilter="rig" class="slotfilter-btn">ACCESSORIES <span data-slotcount="rig" class="slotfilter-count">0</span></button>
+                      <button type="button" data-slotfilter="armor" class="slotfilter-btn">ARMOR <span data-slotcount="armor" class="slotfilter-count">0</span></button>
+                    </div>
+                    <span id="inv-capacity-badge" class="arcade-badge tabular-nums" title="Armory vault capacity (items over 36 auto-scrap)">0 / 36</span>
+                  </div>
+
+                  <div id="armory-bulk-controls" class="flex flex-wrap items-center gap-1.5">
+                    <button id="btn-auto-equip-all" type="button" class="arcade-btn arcade-btn-sm">⚡ Auto-Equip</button>
+                    <label class="flex items-center gap-1.5 text-xs font-mono text-[var(--muted-foreground)] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]">
+                      <input id="chk-auto-salvage" type="checkbox" />
+                      <span>Auto-Scrap Common</span>
+                    </label>
+                    <button id="btn-salvage-junk" type="button" class="arcade-btn arcade-btn-sm text-warning">Scrap Unused</button>
+                  </div>
+                </div>
+
+                <div id="scrap-economy-banner" class="shrink-0 flex flex-wrap items-center gap-2 text-xs"></div>
+                <div id="inventory-grid" class="lg:flex-1 lg:overflow-y-auto grid grid-cols-1 xl:grid-cols-2 gap-2.5 content-start pr-1"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- TAB E: FIXER GIG BOARD -->
+      <!-- SCREEN 3: FIXER GIG BOARD -->
       <div id="mpanel-gigs" class="hidden h-full overflow-y-auto p-3.5 bg-[var(--background)]">
         <div id="gig-board-content" class="max-w-6xl mx-auto space-y-4"></div>
       </div>
