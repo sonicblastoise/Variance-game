@@ -1,0 +1,107 @@
+# Neon Grid — Project Variance & Evolution Log (`variance.md`)
+
+## 1. Git Repository & Access Information
+
+| Field | Value |
+| --- | --- |
+| **Local Repository Path** | `/home/antigravity/neon-grid-tactics-rs` |
+| **Active Branch** | `main` |
+| **Latest Commit** | `6982149` — *Optimize WebGL2 shadow pass on wasm32 and add inline SVG favicon* |
+| **Remote GitHub URL** | *Not yet created / attached* (target: private repo `neon-grid-tactics-rs`) |
+| **Access Credentials** | **Not stored in this file for security.** See authentication notes below. |
+
+### Why No GitHub URL or Credentials Are Included
+1. **Remote Creation Blocked**: Creating and attaching a private GitHub repository (`neon-grid-tactics-rs`) via the managed GitHub integration requires this conversation to be inside a **Project**. Until then, all Rust commits remain ready locally on `main`.
+2. **Credential Security**: Access tokens and credentials are never printed, copied, or written to repository files.
+
+### How to Publish & Authenticate Safely
+Once you create a private `neon-grid-tactics-rs` repository on GitHub (or move this workflow into a Project), authenticate via your own local credentials (`gh auth login`, SSH key, or a fine-grained Personal Access Token stored in your OS credential helper) and push `main`:
+
+```bash
+git remote add origin https://github.com/<your-username>/neon-grid-tactics-rs.git
+git push -u origin main
+```
+
+### Committed Local Git History (`neon-grid-tactics-rs`)
+- `4ab3788` — Initial commit: Neon Grid Tactics (Rust + Bevy 0.15.3)
+- `b42cb67` — Configure WebGL2 `Msaa::Off` for HDR Bloom and add `--dev` flag to `build-wasm.sh`
+- `6982149` — Optimize WebGL2 shadow pass on `wasm32` and add inline SVG favicon
+
+---
+
+## 2. High-Level Variance Summary (Original Spec vs. Current Prototype)
+
+The project began as a **Rust + Bevy 0.15.3 isometric 3D turn-based tactical grid game**, then pivoted through rapid interactive browser prototyping (`neon_grid_idler.html`) into a **cyberpunk squad idler + *Beastie Bay*-style Sprawl management RPG with individual FFXII-inspired 8×8 Cartesian Class License Boards**.
+
+> [!IMPORTANT]
+> The Rust workspace at `/home/antigravity/neon-grid-tactics-rs` still contains the **Phase 1 isometric tactics implementation** and has not yet been ported to the evolved Phase 2–6 squad idler / management / License Board architecture.
+
+---
+
+## 3. Chronological Change & Design Evolution Log
+
+### Phase 1 — Rust + Bevy 0.15.3 Isometric Tactics Workspace (`neon-grid-tactics-rs`)
+- Built a two-crate Rust workspace:
+  - `crates/tactics_core`: 12×12 multi-level elevation grid (`0–3`), directional Half/Full cover, BFS/A* pathfinding with `max_climb_height`, team-phase 2-AP turns, High/Low Ground modifiers, armor mitigation, status effects (`Exposed`, `Stunned`, `Fortified`, `Overclocked`), ledge-fall & wall-slam knockback physics, Runner vs. CorpSec rosters with tactical AI, RON/JSON scenario loader (`sector_7_skybridge.ron`, `corp_helipad_ambush.ron`), and 6 passing unit tests.
+  - `crates/tactics_game`: Bevy 0.15.3 native + `wasm32-unknown-unknown` (WebGL2) frontend with 3/4 isometric orthographic camera + HDR Bloom, stepped elevation blocks, cover props, 3D AABB ray picking, A* path gizmos, live `[N]` map switcher, procedural silhouettes + `.glb` AnimationGraph override hookup, optional `wayland` Cargo feature, and `web/index.html` + `scripts/build-wasm.sh`.
+- Verified with `cargo test -p tactics_core`, `cargo check --workspace`, `cargo check -p tactics_game --target wasm32-unknown-unknown`, and `cargo check -p tactics_game --features wayland`.
+
+### Phase 2 — Pivot to Playable Standalone Browser Prototype (`neon_grid_idler.html`)
+- Moved away from the isometric tactics loop after evaluating it as underwhelming in favor of a fast-iterating, self-contained HTML5 browser prototype focused on **squad inventory, skill growth, and build expression**.
+- Replaced remote `localhost` serving with a self-contained HTML artifact so it loads reliably directly in the client preview.
+
+### Phase 3 — *Beastie Bay* Management Layer & 3-Range-Band Belt Combat
+- Split the game cleanly into two dedicated gameplay modes:
+  - **SPRAWL HUB (Management Mode — combat paused)**: 7×5 Kairosoft/*Beastie Bay*-style district grid with wandering Runners/visitors, venue placement, and *Punch Club*-style active training drills & combat stances.
+  - **ACTIVE GIG (Combat Mode)**: Scrolling-belt auto-combat with **3 explicit range bands**:
+    - **Melee** (Close): Up close and personal; **only melee weapons/skills trigger a Runner to close distance**.
+    - **Firearms** (Mid): Midrange positioning.
+    - **Hacking / Magic** (Long): Backline long-range positioning.
+- Added **Static Gigs** (10–15 waves), **Dynamic Fixer Contracts** (procedural mutators), and **1,000-wave Endgame Corp Takedowns** (splittable into 100-wave Wings with automatic Breach Checkpoints every 10 waves).
+
+### Phase 4 — Black-Boxed Organic Synergies, Anti-Idle Creep & Building-Tied Recruitment
+- **Black-Boxed Synergies & Megacorps**: Removed all pre-placement combo recipes and spoilers; concrete upgrades stay transparent while adjacency synergies and spontaneous Megacorp evolutions trigger as surprise discoveries (opening hidden Gigs and 1,000-wave Corp Takedowns) and log to a **DISCOVERIES** ledger.
+- **No Idle Permanent Stat Creep**: Removed any permanent stat growth from idling in the Sprawl.
+- **Starter Home Base Choice**: Added initial Home Base selection anchoring plot `(3,2)` with distinct starting perks.
+- **Building-Tied Recruitment + Safehouse Bench**:
+  - Extra **Neophyte Runners** require building a **Neon Tavern**.
+  - Upgrading specialty venues (`Arms Dealer`, `VR Training Dojo`, `Netrunner Cafe`, `Ripperdoc Clinic`, `Black-ICE Server Farm`) to **Lv.3+** attracts partially developed **Unique Veterans** (`Kodiak`, `Nyx`, `Cipher`, `Sable`, `Zero-Cool`) with pre-trained stats, starter gear, and unique traits.
+  - Added **Active Squad (max 5) + Safehouse Bench** swapping.
+
+### Phase 5 — FFX Sphere Grid → FFXII License Board & Economy Overhaul
+- Explored an FFX-style shared Sphere Grid with distinct class starting origins and cross-class locks, then refactored toward an **FFXII-style License Board** and tightened the Sprawl economy:
+  - **Weapon Subtype Proficiencies & License-Gated Gear**:
+    - Firearms: `Sidearm` (starter) → `Rifle`, `Shotgun`, higher-tier `Payload`.
+    - Melee: `Blades`, `Blunt`, `Fist` (starters) → higher-tier `Two-Hand` and `Dual Wield`.
+    - Mage/Tech: `Cyberdeck` or `Relic`, each branching into Offensive, Defensive, and Support pipelines.
+  - **Zero Passive Sprawl Income or Energy**: Removed passive Nuyen generation and passive Energy regeneration from the Sprawl Hub. Runner Energy now refreshes when advancing to a **New Day** after returning from a Gig.
+  - **Gear Scrap Economy**: Scrapping **Tier 1–3 gear** yields **¥ Nuyen**; scrapping **Tier 4+ gear** yields **Data Shards**.
+  - **Fixer Rep & Starter Building Unlocks**:
+    - Only **Neon Tavern**, **Holo-Billboard**, and **Neon Noodle Shop** are buildable from start.
+    - Specialized venues unlock via Reputation with 4 named Fixers (**Valkyrie**, **Iron-Jaw**, **Dr. Chrome**, **Zero-Byte**) earned from their respective Gigs.
+    - Building upgrades require **¥ Nuyen + Data Shards + respective Fixer Rep**.
+  - **4 Starter Home Bases Furnishing Basic Training**:
+    - **Neon Tavern**: Generalist drills, Tavern built Day 1, `+25%` Fixer Rep rewards.
+    - **Ripperdoc Clinic**: Sub-Dermal / Neural drills + early Day-1 Gear Mod Splicer access.
+    - **Synth-Gym**: Iron / Agility / Endurance drills + **1 Free Training Session per Day** for every recruit.
+    - **Neon Noodle Shop**: Stamina / Reflex drills + boosted starting stats for basic Neophyte recruits + **2×+ Random Street Event** opportunities.
+
+### Phase 6 (Current Prototype State) — 3 Dedicated 8×8 Cartesian Class License Boards, Individual Resources & Cross-Board Surgery
+- **Removed Shared Board → Individual Per-Character Progression**:
+  - **¥ Nuyen** remains a shared squad pool; **Data Shards (LP)** and **Black-ICE Cores** are earned and spent **individually by each Runner**.
+- **3 Complex 8×8 Cartesian License Boards (64 tiles each / 192 tiles total)** covering weapons, accessories, and armor:
+  - **Melee Board** (`Vanguard`, `Ninja`, `Shield`, `Juggernaut`): Physical & Energy damage; 3 pillars of **Physical Stagger/Stun CC**, **Single-Target Burst**, and **Damage Mitigation & Threat/Taunt Management**.
+  - **Firearm / Ranged Board** (`Marksman`, `Ranger`, `Saboteur`, `Field Operative`): Physical ranged gear; 2 wells of **Physical Status Impairment** (`Cripple`, `Suppress/Jam`, `Armor Sunder`, `Exposed`, `Stun`, `Bleed`) and **High Single-Target / Low Rate-of-Fire** heavy shots.
+  - **Cyberdeck / Relic Board** (`Mage`, `Priest`, `Netrunner`, `Sandevistan`): Non-physical gear; enforces **mandatory Single-Element Commitment** (`Volt`, `Pyro`, `Cryo`, or `Void`) for full utility alongside **Damage Augmentation**, **Healing & Regen**, **Effect-over-Time DoTs**, and **Multi-Target Effects**.
+- **Costly Cross-Board Neural Surgery**:
+  - Crossing a Runner onto another Class Board requires **1 open Mod Slot**, **¥600 shared Nuyen**, **180 personal Shards**, **2 personal Cores**, and **6 Days** of benched recovery.
+  - Permanently applies **Equipment Slot Degradation** to one random slot (`Weapon`, `Accessory`, or `Armor`) on that character—equipped gear in degraded slots decays in Durability each combat wave (reducing effective stats) and requires **¥ Nuyen Field Repair**.
+
+---
+
+## 4. Key Workspace & Prototype Files
+
+- **Rust + Bevy Workspace (Phase 1)**: `/home/antigravity/neon-grid-tactics-rs/`
+- **Standalone Deployable Prototype (Phase 6 + Autosave & Theme Toggle)**: `/home/antigravity/neon-grid-tactics-rs/public/index.html`
+- **Firebase Hosting Config**: `/home/antigravity/neon-grid-tactics-rs/firebase.json` & `.firebaserc.example`
+- **Conversation Browser Artifacts**: `neon_grid_idler.html` (Phase 6), `neon_grid_tactics.html` (Phase 1 superseded)
