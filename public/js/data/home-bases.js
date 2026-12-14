@@ -33,7 +33,7 @@ const HOME_BASES = [
     desc: "Operate above a cyber-clinic. Unlocks the Gear Mod Splicer on Day 1 so you can graft combat mods early.",
     perks: [
       "Early Mod Splicer unlocked Day 1 in Squad & Gear",
-      "Starts with a Modded Rare Cyberdeck Conduit",
+      "Starts with a Chain +1 Mod spliced onto your starter weapon",
       "Basic Training: Sub-Dermal & Neural Sync Drills",
     ],
     startNuyen: 220, startShards: 70, bonus: { hpPct: 0.12, earlyMods: true },

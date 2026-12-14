@@ -19,10 +19,17 @@ function serializeRunner(r) {
 }
 
 function deserializeRunner(raw) {
+  const unlockedBoards = new Set(raw.unlockedBoards || [raw.primaryBoard || "arcane"]);
+  const freeStartNodes = new Set(raw.freeStartNodes || [raw.startNodeId]);
+  for (const b of unlockedBoards) {
+    if (b !== raw.primaryBoard && BOARD_ENTRY_TILE[b]) freeStartNodes.add(BOARD_ENTRY_TILE[b]);
+  }
   return {
     ...raw,
-    unlockedBoards: new Set(raw.unlockedBoards || [raw.primaryBoard || "arcane"]),
-    freeStartNodes: new Set(raw.freeStartNodes || [raw.startNodeId]),
+    isFounder: raw.isFounder !== undefined ? !!raw.isFounder : raw.id === "vesper",
+    classId: raw.classId || null,
+    unlockedBoards,
+    freeStartNodes,
     unlockedNodes: new Set(raw.unlockedNodes || [raw.startNodeId]),
     degradedSlots: new Set(raw.degradedSlots || []),
     animLunge: 0, castGlow: 0, dmgDealtWindow: 0, dps: 0, velX: 0,
@@ -127,6 +134,7 @@ function loadGame() {
     game.hubVisitors = [];
     syncHubVisitors();
 
+    closeModalDialog("charcreate-modal");
     closeModalDialog("homebase-modal");
     document.getElementById("chk-auto-salvage").checked = game.autoSalvageCommon;
     document.getElementById("btn-speed").textContent = `${game.speed}×`;

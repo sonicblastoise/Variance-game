@@ -92,7 +92,7 @@ function computeRunnerStats(r, bm) {
   const frenzyMult = rm.waveFrenzy ? (1 + Math.min(0.40, game.waveFrenzyStacks * 0.02)) : 1.0;
   const traitArm = (r.id === "kodiak" && runnerWeaponRange(r) === "melee") ? 4 : 0;
   const traitThreat = (r.id === "kodiak" && runnerWeaponRange(r) === "melee") ? 0.50 : 0;
-  const traitSkill = r.id === "vesper" ? 0.10 : 0;
+  const traitSkill = (r.isFounder || r.id === "vesper") ? 0.10 : 0;
   const traitCritDmg = r.id === "nyx" ? 0.30 : 0;
 
   const maxHp = Math.round((r.baseHp + r.trainHp + gearHp) * (1 + rm.hpPct));

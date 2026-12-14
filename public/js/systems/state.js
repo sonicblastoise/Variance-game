@@ -13,6 +13,8 @@ function createRunner(cfg) {
     id: cfg.id || `neo_${nextRunnerUid++}`,
     name: cfg.name,
     role: cfg.role,
+    classId: cfg.classId || null,
+    isFounder: !!cfg.isFounder,
     isUnique: !!cfg.isUnique,
     traitName: cfg.traitName || null,
     traitDesc: cfg.traitDesc || null,
@@ -59,20 +61,40 @@ function createRunner(cfg) {
   };
 }
 
-const starterVesper = createRunner({
-  id: "vesper", name: "Vesper", role: "Founder Decker", isUnique: true,
-  traitName: "Grid Architect", traitDesc: "Founder Runner (+10% Skill Power)",
-  accent: "#1cf2ff", body: "#1d3557",
-  defaultRangeClass: "arcane", sigRangeClass: "arcane", sigKind: "vesper",
-  primaryBoard: "arcane", startNodeId: "a_lic_cyberdeck", startShards: 70,
-  signature: "Arc Bolt", sigDesc: "[LONG TECH] Elemental Cyberdeck surge (commit 1 Element for full power!)",
-  baseHp: 118, baseDmg: 16, baseAtkSpd: 1.06, baseCrit: 0.15, baseArmor: 3,
-});
+function founderStartNodes(cls, proficiency) {
+  const sub = EQUIP_SUBTYPES[proficiency] || EQUIP_SUBTYPES[cls.proficiencies[0]];
+  const licId = sub.licenseId;
+  const licTile = TILE_BY_ID[licId];
+  const quad = CLASS_BOARDS[cls.board].quadrants.find(q => q.id === cls.id);
+  const inQuad = t => t && quad && t.c >= quad.c0 && t.c <= quad.c1 && t.r >= quad.r0 && t.r <= quad.r1;
+  const reachesQuad = inQuad(licTile) || (licTile && licTile.links.some(id => {
+    const nb = TILE_BY_ID[id];
+    return nb && nb.type !== "license" && inQuad(nb);
+  }));
+  return (!reachesQuad && cls.quadEntryNode && cls.quadEntryNode !== licId)
+    ? [licId, cls.quadEntryNode]
+    : [licId];
+}
+
+function makeStarterWeapon(subtype) {
+  const sub = EQUIP_SUBTYPES[subtype];
+  const w = rollItem(1, 0, 0, "weapon", subtype);
+  w.name = `Starter ${sub.names[0]}`;
+  const baseDmg = Math.max(8, Math.round(10 * (sub.dmgMult || 1)));
+  w.stats = sub.rangeClass === "arcane"
+    ? { dmg: baseDmg, hp: 0, armor: 0, crit: 4, haste: 5, skill: 10 }
+    : sub.rangeClass === "firearm"
+      ? { dmg: baseDmg, hp: 0, armor: 0, crit: 6, haste: 3, skill: 0 }
+      : { dmg: baseDmg, hp: 18, armor: 1, crit: 3, haste: 0, skill: 0 };
+  w.mod = null;
+  return w;
+}
 
 const hubGrid = Array.from({ length: HUB_ROWS }, () => Array(HUB_COLS).fill(null));
 
 const game = {
   started: false,
+  founderDraft: { name: "Vesper", classId: "netrunner", proficiency: "cyberdeck" },
   homeBase: null,
   day: 1,
   mode: "management",
@@ -88,8 +110,8 @@ const game = {
 
   selectedPlot: { x: 2, y: 2 },
   hoveredPlot: null,
-  selectedRunnerId: "vesper",
-  boardRunnerId: "vesper",
+  selectedRunnerId: "founder",
+  boardRunnerId: "founder",
   selectedNodeId: "a_nr_breach",
   slotFilter: "all",
   autoSalvageCommon: false,
@@ -107,8 +129,8 @@ const game = {
   hubVisitors: [],
   hubPopups: [],
 
-  roster: [starterVesper],
-  activeIds: ["vesper"],
+  roster: [],
+  activeIds: [],
   inventory: [],
 
   gigRun: null,
@@ -124,14 +146,72 @@ const game = {
   discoveryQueue: [],
 };
 
-// Starter licensed Cyberdeck + spare Sidearm & Blades in inventory
-const starterDeck = rollItem(1, 1, 0, "weapon", "cyberdeck");
-starterDeck.name = "Voltaic Starter Cyberdeck";
-starterDeck.stats = { dmg: 10, hp: 0, armor: 0, crit: 4, haste: 5, skill: 10 };
-starterVesper.equip.weapon = starterDeck;
-const starterPistol = rollItem(1, 1, 0, "weapon", "sidearm"); starterPistol.name = "Ares Predator Sidearm";
-const starterBlade = rollItem(1, 1, 0, "weapon", "blades"); starterBlade.name = "Street Mono-Katana";
-game.inventory.push(starterPistol, starterBlade);
+function buildFounderRunner(draft) {
+  const cls = FOUNDER_CLASS_BY_ID[draft.classId] || FOUNDER_CLASSES[0];
+  const prof = cls.proficiencies.includes(draft.proficiency) ? draft.proficiency : cls.proficiencies[0];
+  const callsign = String(draft.name || "").replace(/[<>]/g, "").trim().slice(0, 18) || "Vesper";
+  const startNodes = founderStartNodes(cls, prof);
+  const runner = createRunner({
+    id: "founder",
+    name: callsign,
+    role: `Founder ${cls.name}`,
+    classId: cls.id,
+    isFounder: true,
+    isUnique: true,
+    traitName: "Grid Founder",
+    traitDesc: "Founder Runner (+10% Skill Power)",
+    accent: cls.accent,
+    body: cls.body,
+    defaultRangeClass: cls.range,
+    sigRangeClass: cls.range,
+    sigKind: cls.sigKind,
+    primaryBoard: cls.board,
+    startNodeId: startNodes[0],
+    preUnlocked: startNodes,
+    startShards: 70,
+    signature: cls.signature,
+    sigDesc: cls.sigDesc,
+    baseHp: cls.baseHp,
+    baseDmg: cls.baseDmg,
+    baseAtkSpd: cls.baseAtkSpd,
+    baseCrit: cls.baseCrit,
+    baseArmor: cls.baseArmor,
+  });
+  runner.equip.weapon = makeStarterWeapon(prof);
+  return { runner, cls, prof, startNodes };
+}
+
+function applyFounderSelection(draft) {
+  const { runner, cls, prof, startNodes } = buildFounderRunner(draft);
+  game.founderDraft = { name: runner.name, classId: cls.id, proficiency: prof };
+  game.roster = [runner];
+  game.activeIds = [runner.id];
+  game.selectedRunnerId = runner.id;
+  game.boardRunnerId = runner.id;
+
+  // Focus first unlockable tile inside the chosen class quadrant
+  const quad = CLASS_BOARDS[cls.board].quadrants.find(q => q.id === cls.id);
+  const bTiles = BOARD_TILES[cls.board] || [];
+  const nextInQuad = bTiles.find(t =>
+    !runner.unlockedNodes.has(t.id) &&
+    quad && t.c >= quad.c0 && t.c <= quad.c1 && t.r >= quad.r0 && t.r <= quad.r1 &&
+    t.links.some(l => runner.unlockedNodes.has(l))
+  );
+  game.selectedNodeId = nextInQuad ? nextInQuad.id : startNodes[0];
+
+  // Stock 2 spare starter weapons from the other two boards for future recruits
+  const spareByBoard = { melee: "blades", firearm: "sidearm", arcane: "cyberdeck" };
+  game.inventory = Object.entries(spareByBoard)
+    .filter(([b]) => b !== cls.board)
+    .map(([, sub]) => makeStarterWeapon(sub));
+  return runner;
+}
+
+function founderRunner() {
+  return game.roster.find(r => r.isFounder || r.id === "founder" || r.id === "vesper") || game.roster[0];
+}
+
+applyFounderSelection(game.founderDraft);
 game.dynamicGigs = generateDynamicGigs();
 
 function activeRunners() { return game.activeIds.map(id => game.roster.find(r => r.id === id)).filter(Boolean); }

@@ -79,7 +79,7 @@ const MELEE_TILES = buildBoard("melee", [
   [0,3,"m_vg_vamp","skill","Bio-Siphon Fist",65,"PILLAR (MIT): Heals 6% of all melee damage dealt.",{lifesteal:0.06}],
   [1,3,"m_vg_hp1","stat","Sub-Dermal Sinew",25,"+16% Max HP & +2 Armor.",{hpPct:0.16,flatArmor:2}],
   [2,3,"m_vg_spd1","stat","Brawler Rhythm",20,"+12% Attack Speed.",{hastePct:0.12}],
-  [3,3,"m_lic_fist","license","Fist License",0,"STARTER MELEE: Equips Fist weapons (Pneumatic Knuckles, Cyber-Spurs). +2 Armor & +10% Threat.",{flatArmor:2,threatBonus:0.10},{equipSubtype:"fist",isStart:true}],
+  [3,3,"m_lic_fist","license","Fist License",35,"EQUIPMENT LICENSE: Equips Fist weapons (Pneumatic Knuckles, Cyber-Spurs). +2 Armor & +10% Threat.",{flatArmor:2,threatBonus:0.10},{equipSubtype:"fist",isStart:true}],
 
   // NE: NINJA (c=4..7, r=0..3) — Single-Target Burst, Dual Wield (Higher-Tier), Speed, Bleed, Energy Edge
   [4,0,"m_nj_crit2","stat","Lethal Precision",70,"+10% Crit Chance & +28% Crit DMG.",{critChance:0.10,critDmg:0.28}],
@@ -94,7 +94,7 @@ const MELEE_TILES = buildBoard("melee", [
   [5,2,"m_nj_crit1","stat","Optic Reflex",30,"+8% Crit Chance & +15% Crit DMG.",{critChance:0.08,critDmg:0.15}],
   [6,2,"m_nj_pen","stat","Weakpoint Pierce",55,"PILLAR (ST): Ignores +4 Enemy Armor.",{armorPen:4}],
   [7,2,"m_nj_tempo","stat","Kestrel Step",65,"+18% Attack Speed & +12% DMG.",{hastePct:0.18,dmgPct:0.12}],
-  [4,3,"m_lic_blades","license","Blades License",0,"STARTER MELEE: Equips Blades (Mono-Katanas, Combat Knives). +6% Crit Chance.",{critChance:0.06},{equipSubtype:"blades",isStart:true}],
+  [4,3,"m_lic_blades","license","Blades License",35,"EQUIPMENT LICENSE: Equips Blades (Mono-Katanas, Combat Knives). +6% Crit Chance.",{critChance:0.06},{equipSubtype:"blades",isStart:true}],
   [5,3,"m_nj_spd1","stat","Quick Slash",20,"+12% Attack Speed.",{hastePct:0.12}],
   [6,3,"m_nj_bld1","skill","Serrated Edge",35,"PILLAR (ST): Inflicts 20% Bleed DPS on hit.",{bleedPct:0.20}],
   [7,3,"m_nj_st","skill","Assassinate",90,"PILLAR (ST): Signature deals +60% Single-Target DMG & Guaranteed Crit!",{sigSingleMult:0.60,sigGuaranteeCrit:true}],
@@ -103,7 +103,7 @@ const MELEE_TILES = buildBoard("melee", [
   [0,4,"m_sh_st2","skill","Riot Lockdown",80,"PILLAR (CC): +1.4s Stun on signature skills & +15% Stagger chance.",{skillStun:1.4,staggerChance:0.15}],
   [1,4,"m_sh_arm1","stat","Composite Plate",30,"PILLAR (MIT): +5 Flat Armor & +14% Max HP.",{flatArmor:5,hpPct:0.14}],
   [2,4,"m_sh_thr1","skill","Taunt Emitter",25,"PILLAR (THREAT): +80% Threat Aggro so hostiles focus this Runner! +2 Armor.",{threatBonus:0.80,flatArmor:2}],
-  [3,4,"m_lic_blunt","license","Blunt License",0,"STARTER MELEE: Equips Blunt weapons (Shock Batons, Hammers — Physical/Energy). +12% HP & +10% Stagger.",{hpPct:0.12,staggerChance:0.10},{equipSubtype:"blunt",isStart:true}],
+  [3,4,"m_lic_blunt","license","Blunt License",35,"EQUIPMENT LICENSE: Equips Blunt weapons (Shock Batons, Hammers — Physical/Energy). +12% HP & +10% Stagger.",{hpPct:0.12,staggerChance:0.10},{equipSubtype:"blunt",isStart:true}],
   [0,5,"m_sh_mit2","skill","Aegis Bulwark",95,"PILLAR (MIT): -14% Damage Taken & +6 Armor.",{dmgMitPct:0.14,flatArmor:6}],
   [1,5,"m_lic_heavy_arm","license","Heavy Armor Lic.",65,"EQUIPMENT LICENSE: Equips Heavy Armor (Aegis / Titan Shells). +20% Max HP & +5 Armor.",{hpPct:0.20,flatArmor:5},{equipSubtype:"heavy_arm",highTier:true}],
   [2,5,"m_sh_mit1","stat","Shock Absorber",35,"PILLAR (MIT): -8% Damage Taken & +15% Max HP.",{dmgMitPct:0.08,hpPct:0.15}],
@@ -154,7 +154,7 @@ const FIREARM_TILES = buildBoard("firearm", [
   [0,3,"f_mk_exec","skill","Kill-Shot",85,"WELL (ST): Executes non-boss enemies below 16% HP.",{executeThresh:0.16}],
   [1,3,"f_mk_dmg1","stat","Rifled Barrel",25,"+16% Physical DMG.",{dmgPct:0.16}],
   [2,3,"f_mk_cd0","stat","Laser Sight",20,"+18% Crit DMG & +5% Crit Chance.",{critDmg:0.18,critChance:0.05}],
-  [3,3,"f_lic_sidearm","license","Sidearm License",0,"STARTER FIREARM: Equips Sidearms (Smart-Pistols, Revolvers). +6% Crit Chance.",{critChance:0.06},{equipSubtype:"sidearm",isStart:true}],
+  [3,3,"f_lic_sidearm","license","Sidearm License",35,"EQUIPMENT LICENSE: Equips Sidearms (Smart-Pistols, Revolvers). +6% Crit Chance.",{critChance:0.06},{equipSubtype:"sidearm",isStart:true}],
 
   // NE: RANGER (c=4..7, r=0..3) — Shotguns, Mid-Range Skirmish, Overkill & Medium Armor
   [4,0,"f_rg_over","skill","Overkill Shell",95,"WELL (ST): Kills splash 55% of overkill damage to all hostiles!",{overkillSplash:0.55}],
@@ -229,7 +229,7 @@ const ARCANE_TILES = buildBoard("arcane", [
   [0,3,"a_mg_hp","stat","Astral Mantle",45,"+20% Max HP & +3 Armor.",{hpPct:0.20,flatArmor:3}],
   [1,3,"a_mg_dmg1","stat","Focus Channel",25,"AUGMENT: +16% Elemental DMG.",{dmgPct:0.16}],
   [2,3,"a_mg_crit1","stat","Spark Sight",20,"+8% Crit Chance & +16% Crit DMG.",{critChance:0.08,critDmg:0.16}],
-  [3,3,"a_lic_relic","license","Relic License",0,"STARTER MAGIC: Equips Relics (Astral Foci, Talismans). Commit to 1 Element nearby for full utility! +10% Skill Pwr.",{skillPowerPct:0.10},{equipSubtype:"relic",isStart:true}],
+  [3,3,"a_lic_relic","license","Relic License",35,"EQUIPMENT LICENSE: Equips Relics (Astral Foci, Talismans). Commit to 1 Element nearby for full utility! +10% Skill Pwr.",{skillPowerPct:0.10},{equipSubtype:"relic",isStart:true}],
 
   // NE: PRIEST (c=4..7, r=0..3) — Healing, Effect-over-Time Regen, Wards & Void Commitment
   [4,0,"a_pr_ward2","stat","Sanctuary Shell",75,"HEALING/WARD: -12% DMG Taken, +22% Max HP & +5 Armor.",{dmgMitPct:0.12,hpPct:0.22,flatArmor:5}],
@@ -253,7 +253,7 @@ const ARCANE_TILES = buildBoard("arcane", [
   [0,4,"a_nr_emp","skill","EMP Cascade",95,"MULTI-TARGET: Every 3rd cast unleashes a wave-wide 1.6s EMP Stun!",{empCascade:true}],
   [1,4,"a_nr_rot2","skill","Black-ICE Rot",70,"EFFECT OVER TIME: Applies 45% Data-Rot DoT over 3s & strips 1 Armor.",{bleedPct:0.45,armorShred:1}],
   [2,4,"a_nr_breach","skill","System Breach",50,"AUGMENT: Attacks mark hostiles Exposed (+35% damage taken)!",{applyExposed:true}],
-  [3,4,"a_lic_cyberdeck","license","Cyberdeck Lic.",0,"STARTER TECH: Equips Cyberdecks. Commit to 1 Element nearby for full utility! +8% Skill Pwr.",{skillPowerPct:0.08},{equipSubtype:"cyberdeck",isStart:true}],
+  [3,4,"a_lic_cyberdeck","license","Cyberdeck Lic.",35,"EQUIPMENT LICENSE: Equips Cyberdecks. Commit to 1 Element nearby for full utility! +8% Skill Pwr.",{skillPowerPct:0.08},{equipSubtype:"cyberdeck",isStart:true}],
   [0,5,"a_nr_drone","skill","Drone Swarm",110,"MULTI-TARGET: Deploys +2 Autonomous Combat Drones (squad cap 4)!",{droneSwarm:2}],
   [1,5,"a_el_cryo","element","COMMIT: CRYO",30,"ELEMENTAL COMMITMENT (Exclusive): Lock in CRYO! Unlocks full utility (+35% Skill Pwr, Chills -30% Spd & Stun proc)!",{skillPowerPct:0.35,applyCripple:true,skillStun:1.0},{element:"cryo"}],
   [2,5,"a_nr_rot1","skill","Daemon Virus",35,"EFFECT OVER TIME: Attacks apply 28% Data-Rot DoT over 3s.",{bleedPct:0.28}],

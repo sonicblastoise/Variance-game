@@ -9,6 +9,7 @@ Living checklist of upcoming work and open decisions. Pick one item per conversa
 ## Next Up (Gameplay & UX)
 
 - [ ] **UX refinement pass (screen-by-screen declutter & readability)**:
+  - [x] **0. Day-1 Character Creation → Starting Home Base flow (`#charcreate-modal` → `#homebase-modal`)**
   - [x] **1. Sprawl Management (`mpanel-district` + header/nav chrome)**
   - [ ] **2. Training & Skills (`mpanel-training`)**
   - [ ] **3. License Boards (`mpanel-boards`)**

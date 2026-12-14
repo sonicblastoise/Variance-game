@@ -32,7 +32,7 @@ document.getElementById("btn-respec-branches").addEventListener("click", () => {
   const bTiles = BOARD_TILES[cur.viewingBoard] || [];
   let refS = 0, refC = 0, removed = 0;
   for (const t of bTiles) {
-    if (!cur.unlockedNodes.has(t.id) || cur.freeStartNodes.has(t.id) || t.id === BOARD_ENTRY_TILE[cur.viewingBoard]) continue;
+    if (!cur.unlockedNodes.has(t.id) || cur.freeStartNodes.has(t.id)) continue;
     cur.unlockedNodes.delete(t.id);
     refS += t.costShards; refC += t.costCores; removed++;
     if (t.type === "element" && cur.committedElement === t.element) cur.committedElement = null;

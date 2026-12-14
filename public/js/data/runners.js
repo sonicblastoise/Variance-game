@@ -2,8 +2,33 @@
 // Classic script (not an ES module): top-level declarations are shared globals.
 // Load order is defined in public/index.html; see AGENTS.md before reordering.
 
-// 6. RUNNER RECRUITMENT: TAVERN NEOPHYTES + LV.3+ UNIQUE VETERANS
+// 6. FOUNDER CHARACTER CREATION CLASSES (12 BOARD QUADRANTS) & RUNNER RECRUITMENT
 // =========================================================================
+const FOUNDER_CALLSIGNS = ["Vesper", "Ash", "Wraith", "Kestrel", "Switch", "Halcyon", "Raze", "Onyx", "Glitch", "Siren", "Vector", "Vale"];
+
+// Each class corresponds to one of the 12 4x4 quadrants across the 3 8x8 Class License Boards,
+// restricting starting Tier-1 weapon proficiencies to the weapon licenses native/adjacent to that quadrant.
+const FOUNDER_CLASSES = [
+  // MELEE BOARD (Close)
+  { id: "vanguard",    name: "Vanguard",        sub: "Stagger & Bruiser",       board: "melee",   range: "melee",   proficiencies: ["fist", "blunt"],               quadEntryNode: "m_vg_thr",   sigKind: "kodiak", signature: "Pneumatic Slam",  sigDesc: "[CLOSE MELEE] Frontline stagger cleave",          accent: "#24ff8a", body: "#19362b", baseHp: 168, baseDmg: 15, baseAtkSpd: 0.94, baseCrit: 0.12, baseArmor: 6 },
+  { id: "ninja",       name: "Ninja",           sub: "Single-Target & Speed",   board: "melee",   range: "melee",   proficiencies: ["blades", "fist"],              quadEntryNode: "m_nj_spd1",  sigKind: "nyx",    signature: "Phantom Flurry",  sigDesc: "[CLOSE MELEE] Rapid 3-strike single-target burst", accent: "#1cf2ff", body: "#182d3f", baseHp: 124, baseDmg: 15, baseAtkSpd: 1.38, baseCrit: 0.20, baseArmor: 3 },
+  { id: "shield",      name: "Shield",          sub: "Mitigation, Threat & CC", board: "melee",   range: "melee",   proficiencies: ["blunt", "fist"],               quadEntryNode: "m_sh_thr1",  sigKind: "kodiak", signature: "Shock Bash",      sigDesc: "[CLOSE MELEE] Taunting shockwave + stagger",      accent: "#4da6ff", body: "#1b2b44", baseHp: 184, baseDmg: 14, baseAtkSpd: 0.88, baseCrit: 0.10, baseArmor: 8 },
+  { id: "juggernaut",  name: "Juggernaut",      sub: "Two-Hand & Crush",        board: "melee",   range: "melee",   proficiencies: ["blunt", "blades"],             quadEntryNode: "m_jg_dmg1",  sigKind: "kodiak", signature: "Seismic Maul",    sigDesc: "[CLOSE MELEE] Heavy armor-scaled crush",          accent: "#ffaa1c", body: "#38291a", baseHp: 176, baseDmg: 18, baseAtkSpd: 0.82, baseCrit: 0.12, baseArmor: 7 },
+
+  // FIREARM BOARD (Mid)
+  { id: "marksman",    name: "Marksman",        sub: "High DMG · Low RoF",      board: "firearm", range: "firearm", proficiencies: ["rifle", "sidearm"],            quadEntryNode: "f_mk_acc",   sigKind: "cipher", signature: "Deadeye Shot",    sigDesc: "[MID FIREARM] Armor-piercing shot + Exposed",     accent: "#ffaa1c", body: "#332818", baseHp: 114, baseDmg: 22, baseAtkSpd: 0.82, baseCrit: 0.20, baseArmor: 2 },
+  { id: "ranger",      name: "Ranger",          sub: "Shotguns & Skirmish",     board: "firearm", range: "firearm", proficiencies: ["shotgun", "sidearm"],          quadEntryNode: "f_rg_qdraw", sigKind: "nyx",    signature: "Flechette Volley",sigDesc: "[MID FIREARM] Rapid 3-shell burst",               accent: "#24ff8a", body: "#1b3326", baseHp: 132, baseDmg: 18, baseAtkSpd: 0.98, baseCrit: 0.15, baseArmor: 4 },
+  { id: "saboteur",    name: "Saboteur",        sub: "Status Impairment",       board: "firearm", range: "firearm", proficiencies: ["sidearm", "rifle"],            quadEntryNode: "f_sb_crip",  sigKind: "cipher", signature: "Disruptor Slug",  sigDesc: "[MID FIREARM] Piercing round + Exposed",          accent: "#ff5566", body: "#381c24", baseHp: 122, baseDmg: 17, baseAtkSpd: 1.04, baseCrit: 0.17, baseArmor: 3 },
+  { id: "operative",   name: "Field Operative", sub: "Payload & Support",       board: "firearm", range: "firearm", proficiencies: ["shotgun", "rifle", "sidearm"], quadEntryNode: "f_op_dmg1",  sigKind: "cipher", signature: "Bunker Salvo",    sigDesc: "[MID FIREARM] Heavy ordnance strike + Exposed",   accent: "#b46eff", body: "#291c3d", baseHp: 140, baseDmg: 20, baseAtkSpd: 0.88, baseCrit: 0.14, baseArmor: 5 },
+
+  // CYBERDECK / RELIC BOARD (Long)
+  { id: "mage",        name: "Mage",            sub: "Relic AoE & Augment",     board: "arcane",  range: "arcane",  proficiencies: ["relic"],                       quadEntryNode: "a_mg_amp1",  sigKind: "vesper", signature: "Astral Bolt",     sigDesc: "[LONG RELIC] Elemental relic surge",              accent: "#1cf2ff", body: "#182c45", baseHp: 112, baseDmg: 17, baseAtkSpd: 1.00, baseCrit: 0.16, baseArmor: 2 },
+  { id: "priest",      name: "Priest",          sub: "Healing & Wards",         board: "arcane",  range: "arcane",  proficiencies: ["relic"],                       quadEntryNode: "a_pr_sk1",   sigKind: "sable",  signature: "Sanctuary Pulse", sigDesc: "[LONG RELIC] Mends lowest-HP ally + astral bolt", accent: "#ffbe2e", body: "#352c18", baseHp: 134, baseDmg: 15, baseAtkSpd: 1.02, baseCrit: 0.13, baseArmor: 4 },
+  { id: "netrunner",   name: "Netrunner",       sub: "Cyberdeck DoT & CC",      board: "arcane",  range: "arcane",  proficiencies: ["cyberdeck"],                   quadEntryNode: "a_nr_breach",sigKind: "vesper", signature: "Arc Bolt",        sigDesc: "[LONG DECK] Elemental cyberdeck surge",           accent: "#ff2da8", body: "#341832", baseHp: 118, baseDmg: 16, baseAtkSpd: 1.06, baseCrit: 0.15, baseArmor: 3 },
+  { id: "sandevistan", name: "Sandevistan",     sub: "Hyper-Speed & Echo",      board: "arcane",  range: "arcane",  proficiencies: ["cyberdeck", "relic"],          quadEntryNode: "a_sv_spd1",  sigKind: "vesper", signature: "Overclock Surge", sigDesc: "[LONG TECH] High-tempo neural discharge",         accent: "#ff8c38", body: "#382216", baseHp: 116, baseDmg: 16, baseAtkSpd: 1.24, baseCrit: 0.18, baseArmor: 3 },
+];
+const FOUNDER_CLASS_BY_ID = Object.fromEntries(FOUNDER_CLASSES.map(c => [c.id, c]));
+
 const NEOPHYTE_HANDLES = ["Rook", "Jinx", "Kestrel", "Bram", "Vex", "Tango", "Pulse", "Mire", "Slick", "Echo-9", "Drift", "Kite"];
 const NEOPHYTE_KITS = [
   { role: "Street Bruiser",  range: "melee",   subtype: "fist",      primaryBoard: "melee",   startNodeId: "m_lic_fist",      sigKind: "kodiak", signature: "Pneumatic Slam",  sigDesc: "[MELEE GAP-CLOSE] Frontline cleave + stagger shockwave", accent: "#ff9e44", body: "#352e3a", baseHp: 150, baseDmg: 14, baseAtkSpd: 0.90, baseCrit: 0.10, baseArmor: 5 },

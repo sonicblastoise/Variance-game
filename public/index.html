@@ -26,31 +26,69 @@
        NATIVE <dialog> OVERLAYS
        ======================================================================= -->
 
-  <!-- STARTER HOME BASE CHOICE MODAL (Day 1 Start Screen) -->
-  <dialog id="homebase-modal" closedby="none" aria-labelledby="homebase-modal-title" class="arcade-dialog" style="--dialog-max: 68rem; --dialog-accent: var(--primary);">
+  <!-- STEP 1: CHARACTER CREATION MODAL (Name, Class, Starting Weapon Proficiency) -->
+  <dialog id="charcreate-modal" closedby="none" aria-labelledby="charcreate-modal-title" class="arcade-dialog" style="--dialog-max: 64rem; --dialog-accent: var(--primary);">
     <div class="dialog-stripe"></div>
-    <div class="dialog-body space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3 border-b border-[var(--border)]">
-        <div class="space-y-1.5">
+    <form id="charcreate-form" class="dialog-body space-y-4" novalidate>
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div class="space-y-1">
           <div class="flex items-center gap-2">
-            <span class="arcade-badge" style="color:var(--primary);border-color:color-mix(in srgb, var(--primary) 55%, var(--border));">SPRAWL INITIALIZATION</span>
+            <span class="arcade-badge" style="color:var(--primary);border-color:color-mix(in srgb, var(--primary) 55%, var(--border));">STEP 1 / 2 · CHARACTER</span>
             <span class="arcade-badge arcade-badge--nuyen">DAY 1</span>
           </div>
-          <h1 id="homebase-modal-title" class="dialog-title text-2xl sm:text-3xl tracking-wide">CHOOSE YOUR STARTING HOME BASE</h1>
-          <p class="text-sm text-[var(--muted-foreground)] max-w-2xl leading-relaxed">
-            Anchor your district headquarters at the center of the Sprawl. Each starter venue unlocks unique Day-1 perks and basic training drills — only the <strong>Tavern</strong>, <strong>Holo-Billboard</strong>, and <strong>Noodle Shop</strong> are buildable at start.
-          </p>
+          <h1 id="charcreate-modal-title" class="dialog-title text-xl sm:text-2xl tracking-wide">CREATE YOUR RUNNER</h1>
         </div>
-        <div class="flex flex-wrap gap-2 shrink-0">
-          <div class="arcade-well px-3 py-2 text-xs">
-            <div class="font-display font-bold tracking-wider text-nuyen">¥ NUYEN • SHARED</div>
-            <div class="text-[var(--muted-foreground)] mt-0.5">Squad pool for builds, hires &amp; repairs</div>
-          </div>
-          <div class="arcade-well px-3 py-2 text-xs">
-            <div class="font-display font-bold tracking-wider text-shards">SHARDS &amp; CORES • PERSONAL</div>
-            <div class="text-[var(--muted-foreground)] mt-0.5">Earned individually for each 8×8 Board</div>
+
+        <div class="cc-name-group">
+          <label for="cc-name-input" class="cc-label">CALLSIGN</label>
+          <div class="flex items-center gap-1.5">
+            <input id="cc-name-input" type="text" maxlength="18" autocomplete="off" spellcheck="false" value="Vesper" class="cc-name-input" placeholder="Enter callsign..." required />
+            <button id="btn-cc-random" type="button" class="arcade-btn arcade-btn-sm" title="Roll a random runner callsign">Random</button>
           </div>
         </div>
+      </div>
+
+      <!-- CLASS PICKER (12 License Board Quadrants across 3 Range Boards) -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="cc-label">CLASS</span>
+          <span id="cc-board-hint" class="font-mono text-xs text-[var(--muted-foreground)]"></span>
+        </div>
+        <div id="cc-class-grid" class="cc-board-grid"></div>
+      </div>
+
+      <!-- STARTING WEAPON PROFICIENCY (Restricted by selected Class) -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="cc-label">STARTING WEAPON PROFICIENCY</span>
+          <span id="cc-prof-hint" class="font-mono text-xs text-[var(--muted-foreground)]"></span>
+        </div>
+        <div id="cc-prof-list" class="cc-prof-grid" role="radiogroup" aria-label="Starting weapon proficiency"></div>
+      </div>
+
+      <!-- LIVE SUMMARY & FINALIZE CTA -->
+      <div class="cc-footer">
+        <div id="cc-preview-bar" class="cc-preview"></div>
+        <button id="btn-cc-finalize" type="submit" class="arcade-btn arcade-btn-primary px-5 py-2 shrink-0">
+          <span>Finalize Character →</span>
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- STEP 2: STARTER HOME BASE CHOICE MODAL -->
+  <dialog id="homebase-modal" closedby="none" aria-labelledby="homebase-modal-title" class="arcade-dialog" style="--dialog-max: 68rem; --dialog-accent: var(--primary);">
+    <div class="dialog-stripe"></div>
+    <div class="dialog-body space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="arcade-badge" style="color:var(--primary);border-color:color-mix(in srgb, var(--primary) 55%, var(--border));">STEP 2 / 2 · STARTING HUB</span>
+            <span id="hb-founder-pill" class="arcade-badge"></span>
+          </div>
+          <h1 id="homebase-modal-title" class="dialog-title text-xl sm:text-2xl tracking-wide">CHOOSE YOUR STARTING HOME BASE</h1>
+        </div>
+        <button id="btn-hb-back" type="button" class="arcade-btn shrink-0">← Edit Character</button>
       </div>
 
       <div id="homebase-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>

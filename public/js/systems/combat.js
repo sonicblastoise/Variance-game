@@ -156,6 +156,7 @@ function advanceDay() {
         const degSlot = r.crossBoardJob.degradedSlot;
         r.unlockedBoards.add(tb);
         r.unlockedNodes.add(BOARD_ENTRY_TILE[tb]);
+        r.freeStartNodes.add(BOARD_ENTRY_TILE[tb]);
         r.crossBoardJob = null;
         queueDiscovery(
           "CROSS-BOARD SURGERY COMPLETE!",
