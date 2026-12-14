@@ -20,6 +20,10 @@ function renderLevelPips(level, max = 5) {
   ).join("")}</span>`;
 }
 
+function boardBadge(bd) {
+  return `<span class="arcade-badge shrink-0" style="color:color-mix(in srgb, ${bd.color} 78%, var(--foreground));border-color:color-mix(in srgb, ${bd.color} 45%, var(--border));">${bd.short}</span>`;
+}
+
 function renderHubSidebar() {
   if (game.mode !== "management" || game.mtab !== "district") return;
   const hubStats = computeHubStats(false);
@@ -30,116 +34,93 @@ function renderHubSidebar() {
     if (cell) {
       const def = FACILITIES[cell.type], mc = cell.megacorp ? MEGACORP_BY_ID[cell.megacorp] : null;
       const col = mc ? mc.color : def.color;
-      const fx = FIXERS[def.fixer], aMult = def.isScenery ? 1 : facilityAppealMult(x, y);
+      const aMult = def.isScenery ? 1 : facilityAppealMult(x, y);
       const up = facilityUpgradeCosts(cell), sqShards = totalSquadShards();
+      const upFx = FIXERS[up.fixerId] || FIXERS[def.fixer];
+      const isMax = cell.level >= 5;
       const hasNuyen = game.nuyen >= up.nuyen;
       const hasShards = sqShards >= up.shards;
       const hasRep = (game.fixerRep[up.fixerId] || 0) >= up.rep;
-      const canUp = cell.level < 5 && hasNuyen && hasShards && hasRep;
+      const canUp = !isMax && hasNuyen && hasShards && hasRep;
+      const canDemo = !(cell.isHomeBase || mc);
       const activeLinks = hubStats.comboLinks.filter(l => (l.x1 === x && l.y1 === y) || (l.x2 === x && l.y2 === y));
+      const nextVet = mc ? null : UNIQUE_VETERANS.find(v => v.reqBuilding === cell.type && cell.level < v.reqLevel && !game.recruitedVeterans.has(v.id));
+      const pill = (ok, text, title = "") => `<span class="req-pill ${ok ? "req-pill--met" : "req-pill--miss"}"${title ? ` title="${title}"` : ""}>${text}</span>`;
 
       el.innerHTML = `
-        <article class="venue-card space-y-3" style="--venue-color:${col}">
-          <div class="flex items-start justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="venue-icon" aria-hidden="true">${FACILITY_ICONS[cell.type] || ""}</span>
-              <div class="min-w-0">
-                <div class="font-display text-base font-bold tracking-wide leading-tight venue-title">${mc ? mc.name : def.name}</div>
-                <div class="flex items-center gap-2 mt-1">
-                  <span class="font-mono text-[0.7rem] font-bold tabular-nums text-[var(--foreground)]">Lv.${cell.level}</span>
-                  ${renderLevelPips(cell.level)}
-                </div>
+        <article class="venue-card space-y-2.5" style="--venue-color:${col}">
+          <div class="flex items-center gap-2.5">
+            <span class="venue-icon" aria-hidden="true">${FACILITY_ICONS[cell.type] || ""}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-display text-base font-bold tracking-wide leading-tight venue-title truncate" title="${mc ? mc.desc : def.desc}">${mc ? mc.name : def.name}</span>
+                ${cell.isHomeBase ? `<span class="arcade-badge arcade-badge--nuyen shrink-0">★ HQ</span>` : ""}
+              </div>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="font-mono text-[0.7rem] font-bold tabular-nums">Lv.${cell.level}</span>
+                ${renderLevelPips(cell.level)}
+                ${isMax ? `<span class="font-mono text-[0.68rem] font-bold text-success">MAX</span>` : ""}
               </div>
             </div>
-            <span class="arcade-badge shrink-0 ${cell.isHomeBase ? "arcade-badge--nuyen" : ""}">${cell.isHomeBase ? "★ HOME BASE" : `PLOT ${x + 1},${y + 1}`}</span>
           </div>
 
-          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${mc ? mc.desc : def.desc}</p>
-
-          <div class="arcade-well p-2.5 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-display text-[0.66rem] font-bold tracking-wider text-[var(--muted-foreground)]">ACTIVE VENUE BONUS</span>
-              ${aMult > 1.01 ? `<span class="arcade-badge arcade-badge--shards">+${Math.round((aMult - 1) * 100)}% HOLO BOOST</span>` : ""}
-            </div>
-            <div class="font-mono text-xs font-bold text-[var(--foreground)]">${def.bonusText(cell.level, aMult)}</div>
+          <div class="venue-bonus">
+            <span>${def.bonusText(cell.level, aMult)}</span>
+            ${aMult > 1.01 ? `<span class="arcade-badge arcade-badge--shards">+${Math.round((aMult - 1) * 100)}% HOLO</span>` : ""}
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <span class="arcade-badge" style="border-color:color-mix(in srgb, ${fx.color} 45%, var(--border));">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background:${fx.color};"></span>
-              <span>Sponsor: ${fx.name}</span>
-            </span>
-            <span class="arcade-badge tabular-nums">Visits: ${cell.visits}</span>
-          </div>
+          ${activeLinks.length ? `<div class="venue-note text-nuyen">★ ${[...new Set(activeLinks.map(l => l.name))].join(", ")}</div>` : ""}
+          ${nextVet ? `<div class="venue-note text-[var(--muted-foreground)]">Lv.${nextVet.reqLevel} → attracts <strong class="text-[var(--foreground)]">${nextVet.name}</strong></div>` : ""}
 
-          ${activeLinks.length ? `
-            <div class="arcade-well p-2.5 flex items-center gap-2 text-xs" style="border-color:color-mix(in srgb, var(--nuyen) 50%, var(--border));">
-              <span class="text-nuyen font-bold">★</span>
-              <span class="font-mono font-bold text-nuyen">Synergy Active: ${[...new Set(activeLinks.map(l => l.name))].join(", ")}</span>
-            </div>` : ""}
-
-          ${cell.level < 5 ? `
-            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
-              <div class="flex items-center justify-between gap-2 text-[0.7rem]">
-                <span class="font-display font-bold tracking-wider text-[var(--muted-foreground)]">LV.${cell.level + 1} UPGRADE COST</span>
-                <span class="font-mono text-[var(--muted-foreground)] tabular-nums">Roster Pool: ${sqShards}S</span>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                <span class="req-pill ${hasNuyen ? "req-pill--met" : "req-pill--miss"}">${hasNuyen ? "✓" : "✗"} ¥${up.nuyen}</span>
-                <span class="req-pill ${hasShards ? "req-pill--met" : "req-pill--miss"}">${hasShards ? "✓" : "✗"} ${up.shards} Shards</span>
-                <span class="req-pill ${hasRep ? "req-pill--met" : "req-pill--miss"}">${hasRep ? "✓" : "✗"} ${up.rep} ${fx.short} Rep</span>
+          ${(!isMax || canDemo) ? `
+            <div class="upgrade-row">
+              ${!isMax ? `<div class="flex flex-wrap items-center gap-1">
+                ${pill(hasNuyen, `¥${up.nuyen}`)}
+                ${pill(hasShards, `${up.shards}S`, `Pooled from roster: ${sqShards}S available`)}
+                ${pill(hasRep, `<span class="w-2 h-2 rounded-full shrink-0" style="background:${upFx.color};"></span>${up.rep} ${upFx.short}`, `${upFx.name} reputation`)}
+              </div>` : ""}
+              <div class="upgrade-row-actions">
+                ${!isMax ? `<button id="btn-hub-up" type="button" ${canUp ? "" : "disabled"} class="arcade-btn arcade-btn-sm ${canUp ? "arcade-btn-primary" : ""}">Upgrade → Lv.${cell.level + 1}</button>` : ""}
+                ${canDemo ? `<button id="btn-hub-demo" type="button" class="arcade-btn arcade-btn-sm arcade-btn-danger" title="Demolish (refund ¥${Math.round(def.cost * 0.5)})">Demolish</button>` : ""}
               </div>
             </div>` : ""}
-
-          <div class="flex items-center gap-2 pt-1">
-            ${cell.level < 5
-              ? `<button id="btn-hub-up" type="button" ${canUp ? "" : "disabled"} class="arcade-btn flex-1 ${canUp ? "arcade-btn-primary" : ""}">Upgrade to Lv.${cell.level + 1}</button>`
-              : `<div class="flex-1 py-1.5 rounded-lg text-center font-display text-xs font-bold tracking-wider arcade-badge--success border">★ MAX LEVEL</div>`}
-            ${(cell.isHomeBase || mc) ? "" : `<button id="btn-hub-demo" type="button" class="arcade-btn arcade-btn-danger">Demolish</button>`}
-          </div>
-        </article>
-        ${cell.type === "tavern" ? `<button id="btn-goto-recruits" type="button" class="arcade-btn arcade-btn-warning w-full">Open Tavern Recruitment Board →</button>` : ""}
-      `;
+        </article>`;
       const upBtn = document.getElementById("btn-hub-up"); if (upBtn) upBtn.addEventListener("click", () => upgradeFacility(x, y));
       const dmBtn = document.getElementById("btn-hub-demo"); if (dmBtn) dmBtn.addEventListener("click", () => demolishFacility(x, y));
-      const recBtn = document.getElementById("btn-goto-recruits"); if (recBtn) recBtn.addEventListener("click", () => setHubSideTab("recruits"));
     } else {
       const allFacs = Object.values(FACILITIES);
       const unlockedFacs = allFacs.filter(def => isFacilityUnlockedToBuild(def.id));
       const lockedFacs = allFacs.filter(def => !isFacilityUnlockedToBuild(def.id));
 
-      const renderFacRow = (def, unlocked) => {
-        const fx = FIXERS[def.fixer], canAfford = unlocked && game.nuyen >= def.cost;
-        const curRep = game.fixerRep[def.fixer] || 0;
-        return `<div class="facility-build-card ${unlocked ? "" : "is-locked"}" style="--venue-color:${def.color}">
+      const renderFacRow = def => {
+        const canAfford = game.nuyen >= def.cost;
+        return `<div class="facility-build-card" style="--venue-color:${def.color}" title="${def.desc}">
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <span class="venue-icon" style="width:30px;height:30px;" aria-hidden="true">${FACILITY_ICONS[def.id] || ""}</span>
+            <span class="venue-icon venue-icon--sm" aria-hidden="true">${FACILITY_ICONS[def.id] || ""}</span>
             <div class="min-w-0 flex-1">
-              <div class="font-display text-xs font-bold tracking-wide ${unlocked ? "venue-title" : "text-[var(--muted-foreground)]"}">${def.name}</div>
-              <div class="text-[0.72rem] text-[var(--muted-foreground)] leading-snug mt-0.5">
-                ${unlocked ? def.bonusText(1, 1) : `Unlocks at ${def.unlockRep} ${fx.name} Rep (Current: ${curRep})`}
-              </div>
+              <div class="font-display text-xs font-bold tracking-wide venue-title">${def.name}</div>
+              <div class="text-[0.72rem] text-[var(--muted-foreground)] leading-snug">${def.bonusText(1, 1)}</div>
             </div>
           </div>
-          <button type="button" data-buildfac="${def.id}" ${canAfford ? "" : "disabled"} class="arcade-btn arcade-btn-sm shrink-0 tabular-nums ${canAfford ? "arcade-btn-primary" : ""}">
-            ${unlocked ? `¥${def.cost}` : `🔒 ${def.unlockRep} Rep`}
-          </button>
+          <button type="button" data-buildfac="${def.id}" ${canAfford ? "" : "disabled"} class="arcade-btn arcade-btn-sm shrink-0 tabular-nums ${canAfford ? "arcade-btn-primary" : ""}">¥${def.cost}</button>
+        </div>`;
+      };
+
+      const renderLockedRow = def => {
+        const fx = FIXERS[def.fixer], curRep = game.fixerRep[def.fixer] || 0;
+        return `<div class="locked-row" style="--venue-color:${def.color}" title="${def.desc}">
+          <span class="locked-row-icon" aria-hidden="true">${FACILITY_ICONS[def.id] || ""}</span>
+          <span class="locked-row-name">${def.name}</span>
+          <span class="rep-need tabular-nums" style="--fx:${fx.color};" title="${fx.name} reputation">${curRep}/${def.unlockRep} ${fx.short}</span>
         </div>`;
       };
 
       el.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-display text-xs font-bold tracking-wider text-[var(--primary)]">BUILD ON PLOT (${x + 1}, ${y + 1})</span>
-          <span class="arcade-badge tabular-nums">${unlockedFacs.length}/${allFacs.length} UNLOCKED</span>
-        </div>
-        <div class="space-y-1.5">
-          ${unlockedFacs.map(d => renderFacRow(d, true)).join("")}
-        </div>
+        <div class="side-head">BUILD</div>
+        <div class="space-y-1.5">${unlockedFacs.map(renderFacRow).join("")}</div>
         ${lockedFacs.length ? `
-          <div class="pt-1 space-y-1.5">
-            <div class="font-display text-[0.68rem] font-bold tracking-wider text-[var(--muted-foreground)]">FIXER-LOCKED VENUES (EARN REP VIA GIGS)</div>
-            ${lockedFacs.map(d => renderFacRow(d, false)).join("")}
-          </div>` : ""}`;
+          <div class="side-head side-head--muted pt-1">LOCKED · NEEDS FIXER REP</div>
+          <div class="locked-list">${lockedFacs.map(renderLockedRow).join("")}</div>` : ""}`;
       el.querySelectorAll("[data-buildfac]").forEach(btn => btn.addEventListener("click", () => buildFacility(x, y, btn.dataset.buildfac)));
     }
   }
@@ -148,58 +129,45 @@ function renderHubSidebar() {
     const el = document.getElementById("hub-side-recruits"), tavernLvl = maxBuildingLevel("tavern");
     const vets = availableUniqueVeterans(), noodleBoost = game.homeBase && game.homeBase.bonus && game.homeBase.bonus.recruitBoost;
 
-    const vetHtml = vets.length ? vets.map(v => {
-      const canHire = game.nuyen >= v.costNuyen, bName = FACILITIES[v.reqBuilding].name;
-      const bd = CLASS_BOARDS[v.primaryBoard];
-      return `<article class="recruit-card space-y-2" style="--runner-accent:${v.accent}">
+    const vetHtml = vets.map(v => {
+      const canHire = game.nuyen >= v.costNuyen, bd = CLASS_BOARDS[v.primaryBoard];
+      return `<article class="recruit-card space-y-1.5" style="--runner-accent:${v.accent}">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${v.accent}"></span>
+          <div class="flex items-center gap-1.5 min-w-0">
             <span class="font-display text-sm font-bold tracking-wide truncate" style="color:color-mix(in srgb, ${v.accent} 78%, var(--foreground))">★ ${v.name}</span>
-            <span class="font-mono text-[0.7rem] text-[var(--muted-foreground)] truncate">${v.role}</span>
+            ${boardBadge(bd)}
           </div>
-          <span class="arcade-badge shrink-0" style="color:color-mix(in srgb, ${bd.color} 78%, var(--foreground));border-color:color-mix(in srgb, ${bd.color} 45%, var(--border));">${bd.short}</span>
+          <button type="button" data-hirevet="${v.id}" ${canHire ? "" : "disabled"} class="arcade-btn arcade-btn-sm shrink-0 tabular-nums ${canHire ? "arcade-btn-primary" : ""}">¥${v.costNuyen}</button>
         </div>
-        <div class="text-xs text-[var(--muted-foreground)] leading-snug">
-          Drawn by Lv.3+ <strong>${bName}</strong> • Starts with <strong>${v.preUnlocked.length} Licenses</strong>, <strong>${v.startShards}S</strong> &amp; ${v.starterGear.name}
-        </div>
-        <div class="arcade-well px-2.5 py-1.5 text-xs font-mono text-nuyen">
-          ★ ${v.traitName} — <span class="text-[var(--foreground)]">${v.traitDesc}</span>
-        </div>
-        <button type="button" data-hirevet="${v.id}" ${canHire ? "" : "disabled"} class="arcade-btn w-full ${canHire ? "arcade-btn-primary" : ""}">
-          Recruit Veteran (¥${v.costNuyen} Shared Nuyen)
-        </button>
+        <div class="text-xs text-[var(--muted-foreground)] leading-snug">${v.role} · ${v.preUnlocked.length} licenses · ${v.startShards}S · ${v.starterGear.name}</div>
+        <div class="text-xs font-mono leading-snug"><span class="text-nuyen font-bold">★ ${v.traitName}</span> — ${v.traitDesc}</div>
       </article>`;
-    }).join("") : `<div class="p-3 rounded-lg bg-[var(--content)] border-2 border-dashed border-[var(--border)] text-xs text-[var(--muted-foreground)] leading-relaxed">
-      Upgrade specialty venues (Arms Dealer, VR Dojo, Netrunner Cafe, Ripperdoc, Server Farm) to <strong>Lv.3+</strong> to attract Unique Veterans.
-    </div>`;
+    }).join("");
 
     let tavernHtml = "";
     if (tavernLvl <= 0) {
-      tavernHtml = `<div class="p-3 rounded-lg bg-[var(--content)] border-2 border-dashed border-[var(--warning)] text-xs text-[var(--muted-foreground)] leading-relaxed">
-        <strong class="font-display tracking-wider text-warning">NEON TAVERN REQUIRED:</strong> Build a <strong>Neon Tavern</strong> on any empty plot to recruit Neophyte Runners.
-      </div>`;
+      tavernHtml = `<div class="side-empty">Build a <strong>Neon Tavern</strong> to hire neophytes.</div>`;
     } else {
       if (!game.tavernPool.length) rollTavernNeophytes();
       tavernHtml = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
-            <span class="font-display text-xs font-bold tracking-wider text-warning">TAVERN NEOPHYTES</span>
+            <span class="side-head text-warning">TAVERN</span>
             <span class="arcade-badge tabular-nums">Lv.${tavernLvl}</span>
-            ${noodleBoost ? `<span class="arcade-badge arcade-badge--nuyen">★ NOODLE BOOST</span>` : ""}
+            ${noodleBoost ? `<span class="arcade-badge arcade-badge--nuyen" title="Noodle Shop home base: boosted neophyte stats">★ BOOST</span>` : ""}
           </div>
-          <button id="btn-reroll-tavern" type="button" ${game.nuyen >= 25 ? "" : "disabled"} class="arcade-btn arcade-btn-sm">Refresh (¥25)</button>
+          <button id="btn-reroll-tavern" type="button" ${game.nuyen >= 25 ? "" : "disabled"} class="arcade-btn arcade-btn-sm tabular-nums" title="Reroll applicants">Refresh ¥25</button>
         </div>
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           ${game.tavernPool.map(c => {
             const canHire = game.nuyen >= c.costNuyen, bd = CLASS_BOARDS[c.kit.primaryBoard];
             return `<div class="recruit-card flex items-center justify-between gap-2.5" style="--runner-accent:${c.kit.accent}">
-              <div class="min-w-0 space-y-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
                   <span class="font-display text-sm font-bold tracking-wide" style="color:color-mix(in srgb, ${c.kit.accent} 78%, var(--foreground))">${c.name}</span>
-                  <span class="arcade-badge" style="color:color-mix(in srgb, ${bd.color} 78%, var(--foreground));border-color:color-mix(in srgb, ${bd.color} 45%, var(--border));">${bd.short}</span>
+                  ${boardBadge(bd)}
                 </div>
-                <div class="text-xs text-[var(--muted-foreground)]">${c.kit.role} • <span class="font-mono text-[var(--foreground)]">${EQUIP_SUBTYPES[c.kit.subtype].label} License</span></div>
+                <div class="text-xs text-[var(--muted-foreground)]">${c.kit.role} · <span class="font-mono text-[var(--foreground)]">${EQUIP_SUBTYPES[c.kit.subtype].label}</span></div>
               </div>
               <button type="button" data-hireneo="${c.uid}" ${canHire ? "" : "disabled"} class="arcade-btn arcade-btn-sm shrink-0 tabular-nums ${canHire ? "arcade-btn-primary" : ""}">¥${c.costNuyen}</button>
             </div>`;
@@ -208,14 +176,9 @@ function renderHubSidebar() {
     }
 
     el.innerHTML = `
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-display text-xs font-bold tracking-wider text-cores">UNIQUE VETERANS (LV.3+ VENUES)</span>
-          <span class="arcade-badge arcade-badge--cores tabular-nums">${vets.length} READY</span>
-        </div>
-        ${vetHtml}
-      </div>
-      <div class="space-y-2 pt-2 border-t border-[var(--border)]">${tavernHtml}</div>`;
+      ${vets.length ? `<div class="space-y-1.5"><div class="side-head text-cores">VETERANS</div>${vetHtml}</div>` : ""}
+      <div class="space-y-1.5 ${vets.length ? "pt-2 border-t border-[var(--border)]" : ""}">${tavernHtml}</div>
+      ${vets.length ? "" : `<div class="side-hint">Specialty venues at Lv.3 attract veterans.</div>`}`;
     el.querySelectorAll("[data-hirevet]").forEach(b => b.addEventListener("click", () => hireUniqueVeteran(b.dataset.hirevet)));
     el.querySelectorAll("[data-hireneo]").forEach(b => b.addEventListener("click", () => hireNeophyte(b.dataset.hireneo)));
     const rr = document.getElementById("btn-reroll-tavern");
@@ -226,35 +189,22 @@ function renderHubSidebar() {
     const el = document.getElementById("hub-side-ledger");
     const discSyns = HIDDEN_SYNERGIES.filter(s => game.discoveredSynergies.has(s.id));
     const discCorps = HIDDEN_MEGACORPS.filter(m => game.evolvedMegacorps.has(m.id));
-    el.innerHTML = `
-      <div class="arcade-well p-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
-        <div class="font-display text-[0.7rem] font-bold tracking-wider text-[var(--primary)] mb-1">BLACK-BOXED SPRAWL LEDGER</div>
-        District synergies and corporate emergences remain hidden until discovered organically through venue placement and growth.
-      </div>
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-display text-xs font-bold tracking-wider text-nuyen">DISCOVERED SYNERGIES</span>
-          <span class="arcade-badge arcade-badge--nuyen tabular-nums">${discSyns.length}</span>
-        </div>
-        ${discSyns.length ? discSyns.map(s => `
-          <div class="ledger-card space-y-1" style="--ledger-color:${s.color}">
-            <div class="font-display text-xs font-bold tracking-wide" style="color:color-mix(in srgb, ${s.color} 78%, var(--foreground))">★ ${s.name}</div>
-            <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">${s.desc}</div>
-          </div>`).join("")
-          : `<div class="p-3 rounded-lg bg-[var(--content)] border-2 border-dashed border-[var(--border)] text-xs font-mono text-[var(--muted-foreground)]">None discovered yet — place complementary venues next to each other.</div>`}
-      </div>
-      <div class="space-y-2 pt-2 border-t border-[var(--border)]">
-        <div class="flex items-center justify-between">
-          <span class="font-display text-xs font-bold tracking-wider text-cores">EMERGED MEGACORPS</span>
-          <span class="arcade-badge arcade-badge--cores tabular-nums">${discCorps.length}</span>
-        </div>
-        ${discCorps.length ? discCorps.map(m => `
-          <div class="ledger-card space-y-1" style="--ledger-color:${m.color}">
-            <div class="font-display text-xs font-bold tracking-wide" style="color:color-mix(in srgb, ${m.color} 78%, var(--foreground))">◈ ${m.name}</div>
-            <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">${m.unlocksText}</div>
-          </div>`).join("")
-          : `<div class="p-3 rounded-lg bg-[var(--content)] border-2 border-dashed border-[var(--border)] text-xs font-mono text-[var(--muted-foreground)]">No corporate emergences detected yet.</div>`}
+    const ledgerCard = (color, icon, name, body) => `
+      <div class="ledger-card space-y-0.5" style="--ledger-color:${color}">
+        <div class="font-display text-xs font-bold tracking-wide" style="color:color-mix(in srgb, ${color} 78%, var(--foreground))">${icon} ${name}</div>
+        <div class="text-xs text-[var(--muted-foreground)] leading-snug">${body}</div>
       </div>`;
+    el.innerHTML = (!discSyns.length && !discCorps.length)
+      ? `<div class="side-empty">Nothing discovered yet — experiment with where you place venues.</div>`
+      : `
+        ${discSyns.length ? `<div class="space-y-1.5">
+          <div class="side-head text-nuyen">SYNERGIES <span class="font-mono opacity-75">${discSyns.length}</span></div>
+          ${discSyns.map(s => ledgerCard(s.color, "★", s.name, s.desc)).join("")}
+        </div>` : ""}
+        ${discCorps.length ? `<div class="space-y-1.5 ${discSyns.length ? "pt-2 border-t border-[var(--border)]" : ""}">
+          <div class="side-head text-cores">MEGACORPS <span class="font-mono opacity-75">${discCorps.length}</span></div>
+          ${discCorps.map(m => ledgerCard(m.color, "◈", m.name, m.unlocksText)).join("")}
+        </div>` : ""}`;
   }
 }
 

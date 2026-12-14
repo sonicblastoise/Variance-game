@@ -139,14 +139,14 @@
         </div>
       </div>
 
-      <span id="hdr-mode-pill" class="mode-pill" data-mode="management">
-        <span class="mode-dot" aria-hidden="true"></span>
-        <span id="hdr-mode-text">SPRAWL HUB</span>
-      </span>
-
       <div class="hidden md:flex items-center gap-1.5">
-        <span id="hdr-day" class="arcade-badge tabular-nums">DAY 1</span>
-        <span id="hdr-rank" class="arcade-badge arcade-badge--nuyen tabular-nums">★1 SPRAWL</span>
+        <div id="hdr-progress" class="progress-chip tabular-nums" title="District Cred — reach the next threshold to raise your Sprawl star rank">
+          <span id="hdr-day" class="progress-chip-day">DAY 1</span>
+          <span class="wallet-sep" aria-hidden="true"></span>
+          <span id="hdr-rank" class="text-nuyen font-bold">★1</span>
+          <span class="progress-chip-meter" aria-hidden="true"><span id="hdr-cred-bar" style="width:0%;"></span></span>
+          <span id="hdr-cred-text" class="progress-chip-cred">0/75</span>
+        </div>
         <span id="hdr-megacorp-pill" class="hidden arcade-badge arcade-badge--cores tabular-nums">0 MEGACORPS</span>
       </div>
     </div>
@@ -254,29 +254,14 @@
           <span>FIXER GIGS</span>
         </button>
       </div>
-      <div class="hidden lg:flex items-center gap-2 text-xs font-mono text-[var(--muted-foreground)] shrink-0 tabular-nums">
-        <span id="nav-squad-count" class="arcade-badge">ACTIVE 1/5</span>
-        <span id="nav-cred-count" class="arcade-badge arcade-badge--nuyen">CRED 15</span>
-      </div>
     </nav>
 
     <main class="flex-1 min-h-0 overflow-hidden relative">
 
       <!-- TAB A: SPRAWL DISTRICT -->
       <div id="mpanel-district" class="h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
-        <div class="lg:col-span-7 relative h-[420px] sm:h-[460px] shrink-0 lg:h-full lg:min-h-0 border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col overflow-hidden">
-          <div class="shrink-0 px-3 py-2 bg-[var(--card)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span id="hub-star-label" class="font-display text-xs font-bold tracking-wider text-nuyen">★1 DISTRICT</span>
-              <div class="arcade-meter w-28 sm:w-40">
-                <div id="hub-cred-bar" class="arcade-meter-fill" style="width:15%;--meter-color:var(--nuyen);"></div>
-              </div>
-              <span id="hub-cred-text" class="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">15 / 75 Cred</span>
-            </div>
-            <div id="hub-base-label" class="arcade-badge font-mono">Home Base: —</div>
-          </div>
-
-          <div id="hub-fixer-rep-bar" class="shrink-0 px-3 py-1.5 bg-[var(--content)] border-b border-[var(--border)] flex flex-wrap items-center gap-1.5 text-xs font-mono"></div>
+        <div class="lg:col-span-7 xl:col-span-8 relative h-[420px] sm:h-[460px] shrink-0 lg:h-full lg:min-h-0 border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col overflow-hidden">
+          <div id="hub-fixer-rep-bar" class="rep-strip shrink-0" aria-label="Fixer reputation"></div>
 
           <div class="relative flex-1 min-h-[220px] w-full overflow-hidden">
             <canvas id="hub-canvas" class="block w-full h-full cursor-pointer"></canvas>
@@ -284,10 +269,10 @@
           </div>
         </div>
 
-        <aside class="lg:col-span-5 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 bg-[var(--card)] flex flex-col gap-3">
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-hubside="build" class="hubside-btn">PLOT &amp; BUILD</button>
-            <button type="button" data-hubside="recruits" class="hubside-btn">RECRUITS <span id="side-recruit-count" class="ml-1 opacity-85"></span></button>
+        <aside class="lg:col-span-5 xl:col-span-4 shrink-0 lg:h-full lg:overflow-y-auto p-3 bg-[var(--card)] flex flex-col gap-2.5">
+          <div class="hubside-strip shrink-0" role="group" aria-label="District sidebar">
+            <button type="button" data-hubside="build" class="hubside-btn">PLOT</button>
+            <button type="button" data-hubside="recruits" class="hubside-btn">RECRUITS <span id="side-recruit-count" class="hubside-count"></span></button>
             <button type="button" data-hubside="ledger" class="hubside-btn">DISCOVERIES</button>
           </div>
           <div id="hub-side-build" class="space-y-2.5"></div>

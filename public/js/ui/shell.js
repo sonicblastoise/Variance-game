@@ -102,7 +102,6 @@ function renderHomeBaseModal() {
     if (hb.id === "base_ripperdoc") starterVesper.equip.weapon.mod = ITEM_MODS[0];
     syncHubVisitors();
     closeModalDialog("homebase-modal");
-    document.getElementById("hub-base-label").textContent = `Home Base: ${hb.name}`;
     showToast(`HOME BASE ESTABLISHED: ${hb.name.toUpperCase()}`, hb.color);
     saveGame(true);
     refreshAllUi();
@@ -115,17 +114,10 @@ function syncModeDom() {
   document.getElementById("mode-combat").classList.toggle("hidden", !inCombat);
   document.getElementById("btn-header-gigs").classList.toggle("hidden", inCombat);
   document.getElementById("hdr-combat-controls").classList.toggle("hidden", !inCombat);
-  const mp = document.getElementById("hdr-mode-pill");
-  mp.dataset.mode = inCombat ? "combat" : "management";
-  const mt = document.getElementById("hdr-mode-text");
-  if (mt) mt.textContent = inCombat ? "ACTIVE GIG" : "SPRAWL HUB";
-  else mp.textContent = inCombat ? "ACTIVE GIG" : "SPRAWL HUB";
 }
 
 function refreshHeader() {
   const bm = computeTotalMods(), hub = bm._hub, curB = boardRunner();
-  document.getElementById("hdr-day").textContent = `DAY ${game.day}`;
-  document.getElementById("hdr-rank").textContent = `★${game.starRank} SPRAWL`;
   document.getElementById("cur-nuyen").textContent = game.nuyen;
   if (curB) {
     document.getElementById("cur-runner-dot").style.background = curB.accent;
@@ -148,20 +140,24 @@ function refreshHeader() {
   const vetsReady = availableUniqueVeterans().length;
   const totalRecruits = game.tavernPool.length + vetsReady;
   document.getElementById("hub-recruit-ping").classList.toggle("hidden", vetsReady === 0);
-  document.getElementById("side-recruit-count").textContent = totalRecruits > 0 ? `(${totalRecruits})` : "";
+  document.getElementById("side-recruit-count").textContent = totalRecruits > 0 ? totalRecruits : "";
   document.getElementById("inv-badge").textContent = game.inventory.length;
-  document.getElementById("nav-squad-count").textContent = `ACTIVE ${game.activeIds.length}/5`;
-  document.getElementById("nav-cred-count").textContent = `CRED ${hub.cred}`;
 
+  // Day + Star Rank + Cred progress (single header chip, visible on every tab)
+  const isMax = game.starRank >= 5;
   const nextT = STAR_THRESHOLDS[game.starRank] || STAR_THRESHOLDS[STAR_THRESHOLDS.length - 1];
   const prevT = STAR_THRESHOLDS[game.starRank - 1] || 0;
-  const pct = game.starRank >= 5 ? 100 : Math.min(100, Math.max(0, Math.round(((hub.cred - prevT) / (nextT - prevT)) * 100)));
-  document.getElementById("hub-star-label").textContent = `★${game.starRank} DISTRICT`;
-  document.getElementById("hub-cred-bar").style.width = `${pct}%`;
-  document.getElementById("hub-cred-text").textContent = game.starRank >= 5 ? `${hub.cred} Cred (MAX)` : `${hub.cred} / ${nextT} Cred`;
+  const pct = isMax ? 100 : Math.min(100, Math.max(0, Math.round(((hub.cred - prevT) / (nextT - prevT)) * 100)));
+  document.getElementById("hdr-day").textContent = `DAY ${game.day}`;
+  document.getElementById("hdr-rank").textContent = `★${game.starRank}`;
+  document.getElementById("hdr-cred-bar").style.width = `${pct}%`;
+  document.getElementById("hdr-cred-text").textContent = isMax ? `${hub.cred} MAX` : `${hub.cred}/${nextT}`;
+  document.getElementById("hdr-progress").title = isMax
+    ? `★${game.starRank} Sprawl (max) — ${hub.cred} District Cred`
+    : `★${game.starRank} Sprawl — ${hub.cred} / ${nextT} District Cred to ★${game.starRank + 1}`;
 
-  document.getElementById("hub-fixer-rep-bar").innerHTML = `<span class="font-display text-[0.7rem] tracking-wider text-[var(--muted-foreground)] font-bold">FIXER REP:</span>` + FIXER_LIST.map(fx =>
-    `<span class="arcade-badge tabular-nums" style="border-color:color-mix(in srgb, ${fx.color} 45%, var(--border));"><span class="w-2 h-2 rounded-full shrink-0" style="background:${fx.color};"></span>${fx.short} <strong>${game.fixerRep[fx.id] || 0}</strong></span>`
+  document.getElementById("hub-fixer-rep-bar").innerHTML = `<span class="rep-strip-label">REP</span>` + FIXER_LIST.map(fx =>
+    `<span class="rep-chip tabular-nums" style="--fx:${fx.color};" title="${fx.name} reputation — earned from their Gigs">${fx.short} <strong>${game.fixerRep[fx.id] || 0}</strong></span>`
   ).join("");
 }
 

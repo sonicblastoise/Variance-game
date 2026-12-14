@@ -25,7 +25,7 @@ function stepHubMode(dt) {
       v.wait -= dt;
       if (v.wait <= 0 && buildings.length) {
         const pick = buildings[Math.floor(Math.random() * buildings.length)];
-        v.targetPlot = pick; v.tx = pick.x + 0.3 + Math.random() * 0.4; v.ty = pick.y + 0.35 + Math.random() * 0.35;
+        v.targetPlot = pick; v.tx = pick.x + 0.22 + Math.random() * 0.56; v.ty = pick.y + 0.7 + Math.random() * 0.1;
       }
       continue;
     }
@@ -41,7 +41,7 @@ function stepHubMode(dt) {
             const runner = game.roster.find(r => r.id === v.id);
             if (runner) {
               const eff = def.visitEffect(runner);
-              spawnHubPopup(v.x, v.y - 0.15, `${runner.name}: ${eff.text}`, eff.color);
+              spawnHubPopup(v.targetPlot.x + 0.5, v.targetPlot.y + 0.14, `${runner.name}: ${eff.text}`, eff.color);
             }
           }
           computeHubStats(true);

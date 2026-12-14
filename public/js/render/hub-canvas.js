@@ -149,20 +149,6 @@ function drawHubScene(now) {
       hCtx.fillRect(bx, by, bw, compact ? 4 : 5);
       hCtx.restore();
 
-      // Venue title
-      const label = mc ? mc.short : def.short;
-      hCtx.font = `700 ${compact ? 10 : 12}px "Chakra Petch", ui-sans-serif, sans-serif`;
-      hCtx.textAlign = "center";
-      hCtx.textBaseline = "middle";
-      hCtx.fillStyle = pal.tileTitle;
-      hCtx.fillText(label, px + cellW * 0.5, py + cellH * 0.5 - (compact ? 4 : 6));
-
-      // Sublabel (HQ / Lv / MEGACORP)
-      const subText = mc ? "MEGACORP" : cell.isHomeBase ? `★ HQ Lv.${cell.level}` : `Lv.${cell.level}`;
-      hCtx.font = `700 ${compact ? 9 : 11}px "JetBrains Mono", ui-monospace, monospace`;
-      hCtx.fillStyle = isLight ? "#32415c" : col;
-      hCtx.fillText(subText, px + cellW * 0.5, py + cellH * 0.5 + (compact ? 7 : 9));
-
       // Compact level pips along bottom of tile
       if (!compact && bh >= 54) {
         const pipW = 6, pipGap = 3, totalW = 5 * pipW + 4 * pipGap;
@@ -215,6 +201,45 @@ function drawHubScene(now) {
     hCtx.restore();
   }
 
+  // Venue labels last so links / visitors never obscure them
+  for (let y = 0; y < HUB_ROWS; y++) {
+    for (let x = 0; x < HUB_COLS; x++) {
+      const cell = game.hubGrid[y][x];
+      if (!cell) continue;
+      const def = FACILITIES[cell.type], mc = cell.megacorp ? MEGACORP_BY_ID[cell.megacorp] : null;
+      const col = mc ? mc.color : def.color;
+      const cx = ox + x * cellW + cellW * 0.5, cy = oy + y * cellH + cellH * 0.5;
+      const label = mc ? mc.short : def.short;
+      const subText = mc ? "MEGACORP" : cell.isHomeBase ? `★ HQ Lv.${cell.level}` : `Lv.${cell.level}`;
+      const titleFont = `700 ${compact ? 10 : 12}px "Chakra Petch", ui-sans-serif, sans-serif`;
+      const subFont = `700 ${compact ? 9 : 11}px "JetBrains Mono", ui-monospace, monospace`;
+      const titleY = cy - (compact ? 4 : 6), subY = cy + (compact ? 7 : 9);
+
+      hCtx.save();
+      hCtx.textAlign = "center";
+      hCtx.textBaseline = "middle";
+      hCtx.font = titleFont;
+      const tW = hCtx.measureText(label).width;
+      hCtx.font = subFont;
+      const sW = hCtx.measureText(subText).width;
+      const plateW = Math.min(cellW - 16, Math.max(tW, sW) + 10);
+      const plateH = (subY - titleY) + (compact ? 14 : 18);
+      drawRoundedRectPath(hCtx, cx - plateW * 0.5, (titleY + subY) * 0.5 - plateH * 0.5, plateW, plateH, 5);
+      hCtx.fillStyle = pal.tileFill;
+      hCtx.fill();
+      hCtx.fillStyle = isLight ? `${col}1c` : `${col}24`;
+      hCtx.fill();
+
+      hCtx.font = titleFont;
+      hCtx.fillStyle = pal.tileTitle;
+      hCtx.fillText(label, cx, titleY);
+      hCtx.font = subFont;
+      hCtx.fillStyle = isLight ? "#32415c" : col;
+      hCtx.fillText(subText, cx, subY);
+      hCtx.restore();
+    }
+  }
+
   // High-contrast floating activity popups (always readable over both Dark and Light grids!)
   for (const p of game.hubPopups) {
     const t = p.age / p.dur;
@@ -249,8 +274,8 @@ hCanvas.addEventListener("pointermove", e => {
     if (cell) {
       const def = FACILITIES[cell.type], mc = cell.megacorp ? MEGACORP_BY_ID[cell.megacorp] : null;
       const col = mc ? mc.color : def.color;
-      hint.innerHTML = `<strong style="color:color-mix(in srgb, ${col} 75%, var(--foreground))">${mc ? mc.name : `${def.name} Lv.${cell.level}`}${cell.isHomeBase ? " [HOME BASE]" : ""}</strong> — Visits: ${cell.visits}`;
-    } else hint.textContent = `Empty Plot (${gx + 1},${gy + 1}) — Click to build`;
+      hint.innerHTML = `<strong style="color:color-mix(in srgb, ${col} 75%, var(--foreground))">${cell.isHomeBase ? "★ " : ""}${mc ? mc.name : `${def.name} Lv.${cell.level}`}</strong> · ${cell.visits} visits`;
+    } else hint.textContent = `Empty plot · click to build`;
     hint.classList.remove("hidden");
   } else { game.hoveredPlot = null; hint.classList.add("hidden"); }
 });

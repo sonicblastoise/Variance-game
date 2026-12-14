@@ -108,11 +108,15 @@ The project began as a **Rust + Bevy 0.15.3 isometric 3D turn-based tactical gri
   - **Fixer Gigs & Combat HUD**: Rebuilt Static/Dynamic/1,000-Wave Takedown mission cards with pre-deploy degraded-gear warnings; upgraded Combat HUD with a live wave progress bar, `.haul-pill` badges, glossy HP/Charge squad dock with degraded-gear warnings, crisp 3-range-band floor pill lanes, and color-coded enemy status effect pills (`STUN`, `SLOW`, `JAM`, `EXP`, `BLEED`, `SHRED`).
 - **HiDPI / Retina Canvas Fix**: Updated all 3 canvas renderers (`hub-canvas.js`, `board-canvas.js`, `combat-canvas.js`) to size from their parent wrapper (clamped `<= 4096px`, `dpr <= 2`) with CSS `width: 100%; height: 100%`, eliminating Retina infinite canvas expansion crashes.
 
+### Phase 9 (In Progress) — Screen-by-Screen UX Declutter & Readability Pass
+- **Screen 1 — App Header/Nav & Sprawl Management (`public/index.html`, `js/ui/shell.js`, `js/ui/hub-sidebar.js`, `js/render/hub-canvas.js`, `js/systems/ticks.js`, `css/style.css`)**:
+  - **Unified Header Progress Chip**: Removed the redundant `SPRAWL HUB` mode pill, duplicate nav `ACTIVE x/5` & `CRED` pills, and the district-only Star/Cred/Home-Base toolbar; consolidated Day, Star Rank, and District Cred progress into a single header `.progress-chip` visible across all screens.
+  - **Expanded District Canvas & Protected Labels**: Replaced two stacked district headers with one slim `REP` strip, widened the 7×5 map to `8/12` columns on `xl` viewports, moved venue title/level rendering into a final masked pass above synergy lines and visitor dots, and shifted visitor idle zones/popups clear of tile labels.
+  - **Decluttered Plot, Recruits & Discoveries Sidebar**: Converted subtabs into a segmented strip (`PLOT / RECRUITS / DISCOVERIES`); condensed the venue inspector onto a single card (tooltip lore, inline bonus, veteran attraction teaser, combined cost+upgrade/demolish row); collapsed Fixer-locked venues into a compact single-line `cur/req Fixer` table; removed tutorial banner paragraphs from Recruits and Discoveries.
+
 ---
 
 ## 4. Key Workspace & Prototype Files
-
 - **Agent Instructions & Roadmap**: `AGENTS.md`, `ROADMAP.md`, `README.md`, `variance.md`
-- **Active Web Game (Phase 8, Modularized & Zero-CDN)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
+- **Active Web Game (Phase 8–9, Modularized & Zero-CDN)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
 - **Firebase Hosting Config**: `firebase.json`, `.firebaserc`, `.firebaserc.example`
-

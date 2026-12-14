@@ -8,7 +8,13 @@ Living checklist of upcoming work and open decisions. Pick one item per conversa
 
 ## Next Up (Gameplay & UX)
 
-- [ ] **UX refinement pass**: Follow-up ergonomics & flow polish after the Phase 8 Neo-Arcade Sprawl UI overhaul.
+- [ ] **UX refinement pass (screen-by-screen declutter & readability)**:
+  - [x] **1. Sprawl Management (`mpanel-district` + header/nav chrome)**
+  - [ ] **2. Training & Skills (`mpanel-training`)**
+  - [ ] **3. License Boards (`mpanel-boards`)**
+  - [ ] **4. Squad & Gear (`mpanel-squad`)**
+  - [ ] **5. Fixer Gigs (`mpanel-gigs`)**
+  - [ ] **6. Active Combat HUD & Modals (`mode-combat` + `<dialog>` overlays)**
 - [ ] **Playtest & balance pass**: Play through Days 1–10 across all 4 starter Home Bases (`Neon Tavern`, `Ripperdoc Clinic`, `Synth-Gym`, `Neon Noodle Shop`) and tune Nuyen/Shard/Core curves, early Gig difficulty, and Repair costs.
 - [ ] **Save export / import**: Add JSON save string export/import buttons next to Save/Reset in `public/js/systems/persistence.js` so playtesters can back up or share runs.
 - [ ] **Mobile / narrow-viewport touch polish**: Follow up on the `< 1024px` split-panel layout fix with touch pinch-zoom / pan gestures on the Sprawl grid and 8×8 License Board at mobile widths.

@@ -338,34 +338,50 @@ html.light {
   line-height: 1.1;
 }
 
-/* Mode Status Pill */
-.mode-pill {
+/* Unified Day + Star Rank + District Cred Header Chip */
+.progress-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.24rem 0.6rem;
-  border-radius: 999px;
-  font-family: var(--font-display);
+  gap: 0.45rem;
+  padding: 0.25rem 0.62rem;
+  border-radius: 8px;
+  background: var(--content);
+  border: 1.5px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--surface-highlight);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
+  line-height: 1.15;
+}
+
+.progress-chip-day {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  border: 1.5px solid var(--primary);
-  background: color-mix(in srgb, var(--primary) 12%, var(--content));
-  color: var(--primary);
+  letter-spacing: 0.06em;
+  color: var(--foreground);
 }
 
-.mode-pill[data-mode="combat"] {
-  border-color: var(--error);
-  background: color-mix(in srgb, var(--error) 14%, var(--content));
-  color: var(--error);
-}
-
-.mode-dot {
-  width: 7px;
-  height: 7px;
+.progress-chip-meter {
+  width: 3.6rem;
+  height: 6px;
   border-radius: 999px;
-  background: currentColor;
+  background: var(--background);
+  border: 1px solid var(--border);
+  overflow: hidden;
   flex-shrink: 0;
+}
+
+.progress-chip-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--nuyen);
+  transition: width 180ms ease;
+}
+
+.progress-chip-cred {
+  font-size: 0.68rem;
+  color: var(--muted-foreground);
 }
 
 /* Currency & Telemetry Wallets */
@@ -977,33 +993,102 @@ dialog.arcade-dialog[open]::backdrop {
   pointer-events: none;
 }
 
-/* Hub Side Subtabs */
+/* Slim District Fixer Reputation Strip */
+.rep-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.75rem;
+  background: var(--content);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.rep-strip-label {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  margin-right: 0.15rem;
+}
+
+.rep-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.44rem;
+  border-radius: 5px;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--fx, var(--border)) 42%, var(--border));
+  color: var(--muted-foreground);
+}
+
+.rep-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fx, var(--primary));
+  flex-shrink: 0;
+}
+
+.rep-chip strong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* Hub Side Segmented Subtabs */
+.hubside-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem;
+  border-radius: 9px;
+  background: var(--content);
+  border: 1.5px solid var(--border);
+}
+
 .hubside-btn {
   flex: 1;
-  padding: 0.44rem 0.55rem;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.36rem 0.45rem;
+  border-radius: 6px;
   font-family: var(--font-display);
-  font-size: 0.73rem;
+  font-size: 0.71rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  border: 1.5px solid var(--border);
-  background: var(--content);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
 }
 
 .hubside-btn:hover {
   color: var(--foreground);
-  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
 .hubside-btn.is-active {
   background: var(--primary);
   color: var(--primary-foreground);
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 75%, var(--border-strong));
   box-shadow: 0 2px 0 color-mix(in srgb, var(--primary) 42%, var(--shadow-hard));
 }
+
+.hubside-count {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.hubside-count:empty { display: none; }
 
 /* ==========================================================================
    SQUAD & GEAR — ROSTER CARDS, LOADOUT SLOTS, RARITY ARMORY CARDS
@@ -1279,8 +1364,147 @@ dialog.arcade-dialog[open]::backdrop {
   flex-shrink: 0;
 }
 
+.venue-icon--sm {
+  width: 28px;
+  height: 28px;
+}
+
 .venue-title {
   color: color-mix(in srgb, var(--venue-color, var(--foreground)) 72%, var(--foreground));
+}
+
+.venue-bonus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.45rem 0.62rem;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.venue-note {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  line-height: 1.35;
+}
+
+.upgrade-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
+.upgrade-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+}
+
+.side-head--muted {
+  color: var(--muted-foreground);
+}
+
+.locked-list {
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--background) 55%, var(--content));
+  overflow: hidden;
+}
+
+.locked-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.36rem 0.6rem;
+  font-size: 0.73rem;
+  color: var(--muted-foreground);
+}
+
+.locked-row + .locked-row {
+  border-top: 1px solid var(--border);
+}
+
+.locked-row-icon {
+  display: inline-flex;
+  color: color-mix(in srgb, var(--venue-color, var(--muted-foreground)) 58%, var(--muted-foreground));
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.locked-row-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.locked-row-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rep-need {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+
+.rep-need::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--fx, var(--muted-foreground));
+}
+
+.side-empty {
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  background: var(--content);
+  border: 1px dashed var(--border);
+  font-size: 0.74rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+.side-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--muted-foreground);
+  opacity: 0.85;
 }
 
 .lvl-pips {
@@ -1306,9 +1530,9 @@ dialog.arcade-dialog[open]::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.7rem;
-  padding: 0.62rem 0.75rem;
-  border-radius: 10px;
+  gap: 0.65rem;
+  padding: 0.52rem 0.68rem;
+  border-radius: 9px;
   background: var(--content);
   border: 1.5px solid color-mix(in srgb, var(--venue-color, var(--border)) 35%, var(--border));
   border-left: 4px solid var(--venue-color, var(--border-strong));
@@ -1316,27 +1540,20 @@ dialog.arcade-dialog[open]::backdrop {
   transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
-.facility-build-card:hover:not(.is-locked) {
+.facility-build-card:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--venue-color, var(--primary)) 70%, var(--border));
   background: color-mix(in srgb, var(--venue-color, var(--primary)) 8%, var(--content));
 }
 
-.facility-build-card.is-locked {
-  border-left-color: var(--border);
-  background: color-mix(in srgb, var(--background) 65%, var(--content));
-  box-shadow: none;
-  opacity: 0.82;
-}
-
 .req-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.18rem 0.5rem;
-  border-radius: 6px;
+  gap: 0.25rem;
+  padding: 0.14rem 0.44rem;
+  border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 0.71rem;
+  font-size: 0.69rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--border);
@@ -1356,8 +1573,8 @@ dialog.arcade-dialog[open]::backdrop {
 }
 
 .recruit-card {
-  padding: 0.72rem 0.85rem;
-  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9px;
   background: var(--content);
   border: 1.5px solid color-mix(in srgb, var(--runner-accent, var(--border)) 48%, var(--border));
   border-left: 4px solid var(--runner-accent, var(--primary));
@@ -1365,8 +1582,8 @@ dialog.arcade-dialog[open]::backdrop {
 }
 
 .ledger-card {
-  padding: 0.7rem 0.85rem;
-  border-radius: 10px;
+  padding: 0.58rem 0.75rem;
+  border-radius: 9px;
   background: var(--content);
   border: 1.5px solid color-mix(in srgb, var(--ledger-color, var(--border)) 50%, var(--border));
   border-left: 4px solid var(--ledger-color, var(--warning));
@@ -2026,7 +2243,10 @@ dialog.arcade-dialog[open]::backdrop {
 
   @media (min-width: 1280px) {
     .xl\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .xl\:col-span-4 { grid-column: span 4 / span 4; }
+    .xl\:col-span-8 { grid-column: span 8 / span 8; }
   }
+  .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
 
   /* Must win over .flex / .grid / responsive display classes for JS-toggled panels */
   .hidden { display: none !important; }

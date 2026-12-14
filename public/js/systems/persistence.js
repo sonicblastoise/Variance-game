@@ -128,7 +128,6 @@ function loadGame() {
     syncHubVisitors();
 
     closeModalDialog("homebase-modal");
-    document.getElementById("hub-base-label").textContent = `Home Base: ${hb.name}`;
     document.getElementById("chk-auto-salvage").checked = game.autoSalvageCommon;
     document.getElementById("btn-speed").textContent = `${game.speed}×`;
     updateSaveStatusLabel(`Loaded Day ${game.day}`);
