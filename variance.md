@@ -85,18 +85,18 @@ The project began as a **Rust + Bevy 0.15.3 isometric 3D turn-based tactical gri
   - Crossing a Runner onto another Class Board requires **1 open Mod Slot**, **¥600 shared Nuyen**, **180 personal Shards**, **2 personal Cores**, and **6 Days** of benched recovery.
   - Permanently applies **Equipment Slot Degradation** to one random slot (`Weapon`, `Accessory`, or `Armor`) on that character—equipped gear in degraded slots decays in Durability each combat wave (reducing effective stats) and requires **¥ Nuyen Field Repair**.
 
-### Phase 7 (Current State) — Modularization & Multi-Session Agent Workflow
+### Phase 7 (Current State) — Modularization, Agent Workflow & Repo Cleanup
 - Published repository to `sonicblastoise/Variance-game` (`main`).
 - Split monolithic `public/index.html` (3,825 lines / 259 KB) into `public/index.html` (319 lines), `public/css/style.css`, and 27 focused classic-script files under `public/js/{data,systems,render,ui}/` plus `public/js/main.js` — keeping it zero-build and directly compatible with Firebase Hosting.
 - Added `AGENTS.md` (persistent project rules, file map, architecture conventions, and design invariants) and `ROADMAP.md` (open decisions and prioritized next tasks) so short, focused conversations can iterate without context bloat.
+- Removed all legacy Phase 1 Rust/Bevy prototype files (`Cargo.toml`, `Cargo.lock`, `crates/`, `assets/`, `scripts/`, `web/`) so the repository stays lean and optimized for rapid zero-build web iteration (full Rust history remains preserved in git).
 - Verified split build end-to-end in headless Chrome (home base selection, all 5 management tabs, 3 canvases, Gig launch/combat/extraction, theme toggle, `localStorage` save/restore on reload, zero console errors, zero 404s).
 
 ---
 
 ## 4. Key Workspace & Prototype Files
 
-- **Agent Instructions & Roadmap**: `AGENTS.md`, `ROADMAP.md`, `variance.md`
-- **Active Web Prototype (Phase 7, Modularized)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
+- **Agent Instructions & Roadmap**: `AGENTS.md`, `ROADMAP.md`, `README.md`, `variance.md`
+- **Active Web Game (Phase 7, Modularized)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
 - **Firebase Hosting Config**: `firebase.json`, `.firebaserc`, `.firebaserc.example`
-- **Legacy Rust + Bevy Workspace (Phase 1)**: `Cargo.toml`, `crates/tactics_core/`, `crates/tactics_game/`, `assets/`
 

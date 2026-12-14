@@ -2,10 +2,10 @@
 
 Read this file at the start of every session, along with `ROADMAP.md` and the latest phase in `variance.md`. Treat this repository as the project's shared memory—do not rely on prior chat transcripts.
 
-## 1. Active vs. Legacy Codebases
+## 1. Project Overview
 
-- **Active game (`public/`)**: **Neon Grid: Sprawl & Squad** — a cyberpunk squad idler + *Beastie Bay*-style Sprawl management RPG with 3-range-band belt combat and individual FFXII-inspired 8×8 Class License Boards. Served directly as a static site via Firebase Hosting (`firebase.json` → `public/`).
-- **Legacy prototype (`crates/`, `assets/`, `Cargo.toml`)**: Phase 1 Rust + Bevy 0.15.3 isometric 3D turn-based tactics prototype. **Do not modify or assume this is the active game** unless the user explicitly asks to work on the Rust workspace or port features to Rust/Bevy.
+- **Game (`public/`)**: **Neon Grid: Sprawl & Squad** — a cyberpunk squad idler + *Beastie Bay*-style Sprawl management RPG with 3-range-band belt combat and individual FFXII-inspired 8×8 Class License Boards. Served directly as a static site via Firebase Hosting (`firebase.json` → `public/`).
+- **Guiding principle — keep it lightweight for rapid iteration**: No bundlers, no transpilers, no heavy frameworks, no `package.json` / `node_modules` bloat. Prefer small, plain HTML/CSS/vanilla JS edits that refresh instantaneously in the browser. (The old Phase 1 Rust/Bevy prototype was retired and removed; it remains in git history if ever needed.)
 
 ## 2. File Layout (`public/`)
 
@@ -49,7 +49,7 @@ Only open the specific files relevant to your task instead of reading the whole 
 
 ## 3. Architecture & Technical Rules
 
-- **Zero-build static site**: `public/` must run directly from any static HTTP server or Firebase Hosting without a bundler step.
+- **Zero-build, lightweight static site**: `public/` must run directly from any static HTTP server or Firebase Hosting with zero build step. Do not introduce bundlers, TypeScript compilation, npm dependencies, or framework rewrites unless explicitly asked.
 - **Classic scripts, strict load order**: All files under `public/js/` are classic `<script src="...">` files sharing one global scope, loaded in the order declared in `public/index.html` (`data` → `systems` → `render` → `ui` → `persistence` → `main`).
   - Do **not** reorder `<script>` tags in `public/index.html` without checking load-time dependencies.
   - Avoid top-level names that collide with `window` built-ins.

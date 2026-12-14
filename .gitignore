@@ -1,6 +1,6 @@
-/target
-**/*.rs.bk
-*.pdb
 .DS_Store
-web/pkg/
-web/assets/
+.firebase/
+firebase-debug.log*
+.env
+.env.*
+node_modules/
