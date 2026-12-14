@@ -10,19 +10,21 @@ function queueDiscovery(kicker, title, desc, effect, color) {
 }
 function showNextDiscovery() {
   const modal = document.getElementById("discovery-modal");
-  if (!modal.classList.contains("hidden") || !game.discoveryQueue.length) return;
+  if (!modal || modal.open || !game.discoveryQueue.length) return;
   const d = game.discoveryQueue.shift();
-  document.getElementById("discovery-box").style.borderColor = d.color;
+  modal.style.setProperty("--dialog-accent", d.color || "var(--primary)");
   const k = document.getElementById("discovery-kicker"); k.textContent = d.kicker; k.style.color = d.color;
-  const t = document.getElementById("discovery-title"); t.textContent = d.title; t.style.color = d.color;
+  const t = document.getElementById("discovery-title"); t.textContent = d.title;
   document.getElementById("discovery-desc").textContent = d.desc;
   document.getElementById("discovery-effect").textContent = d.effect;
-  modal.classList.remove("hidden");
+  openModalDialog("discovery-modal");
 }
-function showToast(msg, color = "#1cf2ff") {
+function showToast(msg, color = "var(--primary)") {
   const el = document.getElementById("global-toast");
-  el.textContent = msg; el.style.borderColor = color; el.style.color = color;
-  el.classList.remove("hidden"); game.toastTimer = 3.0;
+  el.textContent = msg;
+  el.style.setProperty("--toast-accent", color);
+  el.classList.remove("hidden");
+  game.toastTimer = 3.0;
 }
 
 function maxBuildingLevel(type) {

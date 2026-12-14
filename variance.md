@@ -85,18 +85,34 @@ The project began as a **Rust + Bevy 0.15.3 isometric 3D turn-based tactical gri
   - Crossing a Runner onto another Class Board requires **1 open Mod Slot**, **¥600 shared Nuyen**, **180 personal Shards**, **2 personal Cores**, and **6 Days** of benched recovery.
   - Permanently applies **Equipment Slot Degradation** to one random slot (`Weapon`, `Accessory`, or `Armor`) on that character—equipped gear in degraded slots decays in Durability each combat wave (reducing effective stats) and requires **¥ Nuyen Field Repair**.
 
-### Phase 7 (Current State) — Modularization, Agent Workflow & Repo Cleanup
+### Phase 7 — Modularization, Agent Workflow & Repo Cleanup
 - Published repository to `sonicblastoise/Variance-game` (`main`).
 - Split monolithic `public/index.html` (3,825 lines / 259 KB) into `public/index.html` (319 lines), `public/css/style.css`, and 27 focused classic-script files under `public/js/{data,systems,render,ui}/` plus `public/js/main.js` — keeping it zero-build and directly compatible with Firebase Hosting.
 - Added `AGENTS.md` (persistent project rules, file map, architecture conventions, and design invariants) and `ROADMAP.md` (open decisions and prioritized next tasks) so short, focused conversations can iterate without context bloat.
 - Removed all legacy Phase 1 Rust/Bevy prototype files (`Cargo.toml`, `Cargo.lock`, `crates/`, `assets/`, `scripts/`, `web/`) so the repository stays lean and optimized for rapid zero-build web iteration (full Rust history remains preserved in git).
 - Verified split build end-to-end in headless Chrome (home base selection, all 5 management tabs, 3 canvases, Gig launch/combat/extraction, theme toggle, `localStorage` save/restore on reload, zero console errors, zero 404s).
 
+### Phase 8 (Current State) — Neo-Arcade Sprawl UI Overhaul & Zero-CDN Hardening
+- **Self-Contained Zero-CDN Design System (`public/css/style.css`)**:
+  - Removed the external Tailwind v4 browser CDN script (`cdn.jsdelivr.net`) and moved all layout/spacing utilities into a self-contained `@layer base, components, utilities` sheet in `public/css/style.css` so the game renders identically offline and inside CSP-restricted HTML previews.
+  - Established the **Neo-Arcade Sprawl** visual language (`Chakra Petch` + `Space Grotesk` + `JetBrains Mono`), full semantic `light-dark()` tokens (`Midnight Arcade` dark & `Sunlit Cartridge` light with `--accent-mix` and `--warning-foreground` AA+ contrast), tactile hard-shadow buttons, glossy progress meters, and bottom-center toasts.
+- **App Shell, System Deck Popover & Native `<dialog>` Overlays**:
+  - Streamlined the top header separating Shared Squad `¥` Nuyen from the selected Runner's Personal `S`/`C` Wallet (clicking jumps to License Boards).
+  - Moved Display Theme (`System` / `Dark` / `Light` 3-state selector), Save Progress, and Reset Sprawl into an anchored native `[popover]` System Deck (`#system-popover`).
+  - Migrated Day-1 Home Base, Discovery, Street Event, Gig Debrief, and a new safe Reset Confirmation modal to native `<dialog>` elements; fixed a pre-existing `beforeunload` autosave race in `persistence.js` that prevented Reset Sprawl from clearing saves.
+- **Full 5-Tab + Combat HUD Polish & Gameplay Cleanup**:
+  - **Squad & Gear**: Removed the `Buy Crate (¥110)` gacha mechanic and all crate UI/copy so gear drops stay tied to Fixer Gigs & Street Events; rebuilt roster cards, loadout slots with degraded durability meters, rarity-accented Armory cards with `▲`/`▼` power deltas, and live slot filter counts.
+  - **Sprawl District**: Fixed `< 1024px` split-panel stacking clipping across District, License Boards, and Squad tabs; added Dark & Light palettes, awning stripes, level pips, and dark-pill activity popups to `hub-canvas.js`; rebuilt Plot & Build, Recruits, and Discoveries panels with custom SVG venue icons.
+  - **Training & Skills**: Upgraded Runner training modules with Energy meters, live 5-stat chips, visible drill stat gains, and a 3-way segmented Combat Stance selector with inline effect readout.
+  - **License Boards**: Overhauled readability on `board-canvas.js` (`128×68` tiles, true `measureText()` 2-line wrapping, Dark/Light palettes, glowing unlocked bridges, floating Hover Peek card, `ALL / READY NOW / LICENSES / SKILLS / ELEMENT & CORES` spotlight filters, live search, explicit zoom controls, and `WASD`/`+−`/`0`/`Enter` keyboard shortcuts) and `node-inspector.js` (Hero Tile Inspector, Element `Find` shortcut, clickable Quadrant Progress meters, structured Cross-Board Surgery cost chips).
+  - **Fixer Gigs & Combat HUD**: Rebuilt Static/Dynamic/1,000-Wave Takedown mission cards with pre-deploy degraded-gear warnings; upgraded Combat HUD with a live wave progress bar, `.haul-pill` badges, glossy HP/Charge squad dock with degraded-gear warnings, crisp 3-range-band floor pill lanes, and color-coded enemy status effect pills (`STUN`, `SLOW`, `JAM`, `EXP`, `BLEED`, `SHRED`).
+- **HiDPI / Retina Canvas Fix**: Updated all 3 canvas renderers (`hub-canvas.js`, `board-canvas.js`, `combat-canvas.js`) to size from their parent wrapper (clamped `<= 4096px`, `dpr <= 2`) with CSS `width: 100%; height: 100%`, eliminating Retina infinite canvas expansion crashes.
+
 ---
 
 ## 4. Key Workspace & Prototype Files
 
 - **Agent Instructions & Roadmap**: `AGENTS.md`, `ROADMAP.md`, `README.md`, `variance.md`
-- **Active Web Game (Phase 7, Modularized)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
+- **Active Web Game (Phase 8, Modularized & Zero-CDN)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
 - **Firebase Hosting Config**: `firebase.json`, `.firebaserc`, `.firebaserc.example`
 

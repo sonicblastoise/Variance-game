@@ -14,7 +14,7 @@ Only open the specific files relevant to your task instead of reading the whole 
 | Path | Responsibility |
 | --- | --- |
 | `public/index.html` | HTML shell, modals, header, panels, and ordered `<script>` tags |
-| `public/css/style.css` | CSS custom properties (dark/light themes) and custom styles (Tailwind v4 browser CDN handles utilities) |
+| `public/css/style.css` | Neo-Arcade Sprawl design system (`light-dark()` tokens, `@layer base/components/utilities` — 100% self-contained, zero external CSS/Tailwind CDN) |
 | **Data (`public/js/data/`)** | Static tables & catalogs (no DOM manipulation) |
 | `js/data/fixers.js` | 4 named Fixers (`FIXERS`) & reputation config |
 | `js/data/home-bases.js` | 4 starter Home Bases (`HOME_BASES`) & basic drills |

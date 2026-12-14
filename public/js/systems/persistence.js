@@ -1,9 +1,9 @@
-// js/systems/persistence.js - localStorage autosave + theme toggle
+// js/systems/persistence.js - localStorage autosave + 3-state color-scheme theme controller
 // Classic script (not an ES module): top-level declarations are shared globals.
 // Load order is defined in public/index.html; see AGENTS.md before reordering.
 
 // =========================================================================
-// 19. STANDALONE PERSISTENCE (localStorage Autosave + Theme Toggle)
+// 19. STANDALONE PERSISTENCE (localStorage Autosave + Theme Controller)
 // =========================================================================
 const SAVE_KEY = "neon_grid_sprawl_save_v1";
 const THEME_KEY = "neon_grid_sprawl_theme_v1";
@@ -28,6 +28,11 @@ function deserializeRunner(raw) {
     animLunge: 0, castGlow: 0, dmgDealtWindow: 0, dps: 0, velX: 0,
     activeSkillRange: null, activeSkillTimer: 0, pendingMeleeSkill: null,
   };
+}
+
+function updateSaveStatusLabel(text) {
+  const lbl = document.getElementById("save-status-label");
+  if (lbl) lbl.textContent = text;
 }
 
 function saveGame(silent = true) {
@@ -65,10 +70,14 @@ function saveGame(silent = true) {
       inventory: game.inventory,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-    if (!silent) showToast("PROGRESS SAVED TO BROWSER", "#24ff8a");
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    updateSaveStatusLabel(`Saved ${hh}:${mm}`);
+    if (!silent) showToast("PROGRESS SAVED TO BROWSER", "var(--success)");
     return true;
   } catch (e) {
-    if (!silent) showToast("SAVE FAILED (STORAGE UNAVAILABLE)", "#ff4d6d");
+    if (!silent) showToast("SAVE FAILED (STORAGE UNAVAILABLE)", "var(--error)");
     return false;
   }
 }
@@ -118,30 +127,96 @@ function loadGame() {
     game.hubVisitors = [];
     syncHubVisitors();
 
-    document.getElementById("homebase-modal").classList.add("hidden");
+    closeModalDialog("homebase-modal");
     document.getElementById("hub-base-label").textContent = `Home Base: ${hb.name}`;
     document.getElementById("chk-auto-salvage").checked = game.autoSalvageCommon;
     document.getElementById("btn-speed").textContent = `${game.speed}×`;
+    updateSaveStatusLabel(`Loaded Day ${game.day}`);
     return true;
   } catch (e) {
     return false;
   }
 }
 
-document.getElementById("btn-save-now").addEventListener("click", () => saveGame(false));
+// -------------------------------------------------------------------------
+// 3-State Theme Controller ("system" | "dark" | "light")
+// -------------------------------------------------------------------------
+const prefersLightMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+
+function getStoredThemePref() {
+  try {
+    const val = localStorage.getItem(THEME_KEY);
+    if (val === "light" || val === "dark") return val;
+  } catch (e) {}
+  return "system";
+}
+
+function applyThemePref(pref, persist = false) {
+  const mode = (pref === "light" || pref === "dark") ? pref : "system";
+  if (persist) {
+    try {
+      if (mode === "system") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, mode);
+    } catch (e) {}
+  }
+
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) meta.content = mode === "system" ? "light dark" : mode;
+
+  const sysIsLight = prefersLightMedia ? prefersLightMedia.matches : false;
+  const resolvedLight = mode === "light" || (mode === "system" && sysIsLight);
+  document.documentElement.classList.toggle("light", resolvedLight);
+
+  document.querySelectorAll("[data-theme-choice]").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === mode));
+  });
+  const hint = document.getElementById("theme-system-hint");
+  if (hint) {
+    hint.textContent = mode === "system" ? `OS: ${sysIsLight ? "Light" : "Dark"}` : `Pinned ${mode === "light" ? "Light" : "Dark"}`;
+  }
+
+  window.dispatchEvent(new Event("themechange"));
+}
+
+// Wire System Popover & Reset Confirmation Dialog
+function hideSystemPopover() {
+  const pop = document.getElementById("system-popover");
+  if (pop && typeof pop.hidePopover === "function") {
+    try { pop.hidePopover(); } catch (e) {}
+  }
+}
+
+document.getElementById("btn-save-now").addEventListener("click", () => {
+  saveGame(false);
+  hideSystemPopover();
+});
+
 document.getElementById("btn-reset-save").addEventListener("click", () => {
-  if (typeof confirm === "function" && !confirm("Reset all Sprawl & Squad progress and start a new Day 1 run?")) return;
+  hideSystemPopover();
+  openModalDialog("reset-modal");
+});
+
+document.getElementById("btn-reset-confirm").addEventListener("click", () => {
+  game.started = false;
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   if (typeof location !== "undefined" && location.reload) location.reload();
 });
-document.getElementById("btn-theme-toggle").addEventListener("click", () => {
-  const isLight = document.documentElement.classList.toggle("light");
-  try { localStorage.setItem(THEME_KEY, isLight ? "light" : "dark"); } catch (e) {}
-  window.dispatchEvent(new Event("themechange"));
+
+document.querySelectorAll("[data-theme-choice]").forEach(btn => {
+  btn.addEventListener("click", () => applyThemePref(btn.dataset.themeChoice, true));
 });
-try {
-  if (localStorage.getItem(THEME_KEY) === "light") document.documentElement.classList.add("light");
-} catch (e) {}
+
+if (prefersLightMedia) {
+  prefersLightMedia.addEventListener("change", () => {
+    if (getStoredThemePref() === "system") applyThemePref("system", false);
+  });
+}
+
+window.addEventListener("storage", e => {
+  if (e.key === THEME_KEY) applyThemePref(getStoredThemePref(), false);
+});
+
+applyThemePref(getStoredThemePref(), false);
 
 let autoSaveTimer = 0;
 setInterval(() => { if (game.started && game.mode === "management") saveGame(true); }, 10000);

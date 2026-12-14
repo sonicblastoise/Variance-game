@@ -50,16 +50,17 @@ function maybeTriggerRandomEvent() {
   document.getElementById("event-desc").textContent = ev.desc;
   const chEl = document.getElementById("event-choices");
   chEl.innerHTML = ev.choices.map((c, idx) => `
-    <button data-evchoice="${idx}" class="w-full text-left px-3 py-2 rounded bg-[var(--content)] border border-[var(--border)] hover:border-[var(--warning)] text-xs font-mono font-bold cursor-pointer">
-      ▸ ${c.label}
+    <button type="button" data-evchoice="${idx}" ${idx === 0 ? "autofocus" : ""} class="event-choice-btn">
+      <span class="font-mono font-bold text-warning shrink-0">▸</span>
+      <span>${c.label}</span>
     </button>
   `).join("");
   chEl.querySelectorAll("[data-evchoice]").forEach(btn => btn.addEventListener("click", () => {
     ev.choices[Number(btn.dataset.evchoice)].fn();
-    document.getElementById("event-modal").classList.add("hidden");
+    closeModalDialog("event-modal");
     refreshAllUi();
   }));
-  document.getElementById("event-modal").classList.remove("hidden");
+  openModalDialog("event-modal");
 }
 
 // =========================================================================

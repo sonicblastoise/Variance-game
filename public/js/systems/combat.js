@@ -37,7 +37,7 @@ function startGig(gigDef, startWave = 1) {
     r.posX = rc === "melee" ? 0.50 : rc === "firearm" ? 0.34 : 0.15;
   }
 
-  document.getElementById("debrief-modal").classList.add("hidden");
+  closeModalDialog("debrief-modal");
   syncModeDom();
   spawnGigWave(startWave);
   refreshAllUi();
@@ -112,28 +112,35 @@ function finishGig(result) {
     if (def.category === "dynamic") game.dynamicGigs = game.dynamicGigs.filter(g => g.id !== def.id);
   }
 
+  const modal = document.getElementById("debrief-modal");
   const title = document.getElementById("debrief-title"), badge = document.getElementById("debrief-badge"), sub = document.getElementById("debrief-sub");
   if (result === "victory") {
-    title.textContent = "GIG COMPLETE"; title.style.color = "#24ff8a";
-    badge.textContent = `CLEARED ${run.maxWaves}/${run.maxWaves}`; badge.style.color = "#24ff8a"; badge.style.borderColor = "#24ff8a";
+    modal.style.setProperty("--dialog-accent", "var(--success)");
+    title.textContent = "GIG COMPLETE"; title.style.color = "var(--success)";
+    badge.className = "arcade-badge arcade-badge--success tabular-nums";
+    badge.textContent = `CLEARED ${run.maxWaves}/${run.maxWaves}`;
     sub.textContent = `Contract fulfilled for ${fixer.name} (+${earnedRep} Rep). Shards & Cores credited individually to active Runners. Advancing to Day ${game.day + 1}!`;
   } else if (result === "extracted") {
-    title.textContent = "EXTRACTED TO HUB"; title.style.color = "#ffbe2e";
-    badge.textContent = `WAVE ${run.wave}/${run.maxWaves}`; badge.style.color = "#ffbe2e"; badge.style.borderColor = "#ffbe2e";
+    modal.style.setProperty("--dialog-accent", "var(--warning)");
+    title.textContent = "EXTRACTED TO HUB"; title.style.color = "var(--warning)";
+    badge.className = "arcade-badge arcade-badge--warning tabular-nums";
+    badge.textContent = `WAVE ${run.wave}/${run.maxWaves}`;
     sub.textContent = `Safe extraction (+${earnedRep} ${fixer.name} Rep). Advancing to Day ${game.day + 1}!`;
   } else {
-    title.textContent = "SQUAD FLATLINED"; title.style.color = "#ff4466";
-    badge.textContent = `FALLEN AT W${run.wave}`; badge.style.color = "#ff4466"; badge.style.borderColor = "#ff4466";
+    modal.style.setProperty("--dialog-accent", "var(--error)");
+    title.textContent = "SQUAD FLATLINED"; title.style.color = "var(--error)";
+    badge.className = "arcade-badge arcade-badge--error tabular-nums";
+    badge.textContent = `FALLEN AT W${run.wave}`;
     sub.textContent = `Trauma recovery extracted your squad with their individual Shards & haul. Advancing to Day ${game.day + 1}.`;
   }
 
   document.getElementById("debrief-stats").innerHTML = `
-    <div class="p-2 rounded bg-[var(--content)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">SQUAD NUYEN</div><div class="font-bold text-sm" style="color:#ffbe2e;">+¥${run.haul.nuyen}</div></div>
-    <div class="p-2 rounded bg-[var(--content)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">SHARDS / RUNNER</div><div class="font-bold text-sm" style="color:#1cf2ff;">+${run.haul.shardsPerRunner}</div></div>
-    <div class="p-2 rounded bg-[var(--content)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">${fixer.short.toUpperCase()} REP</div><div class="font-bold text-sm" style="color:${fixer.color};">+${run.haul.rep}</div></div>
-    <div class="p-2 rounded bg-[var(--content)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">CORES/EA • LOOT</div><div class="font-bold text-sm" style="color:#ff5cc5;">+${run.haul.coresPerRunner} • ${run.haul.items}</div></div>
+    <div class="arcade-well p-2.5"><div class="font-display text-[0.66rem] tracking-wider text-[var(--muted-foreground)]">SQUAD NUYEN</div><div class="font-bold text-base tabular-nums text-nuyen mt-0.5">+¥${run.haul.nuyen}</div></div>
+    <div class="arcade-well p-2.5"><div class="font-display text-[0.66rem] tracking-wider text-[var(--muted-foreground)]">SHARDS / RUNNER</div><div class="font-bold text-base tabular-nums text-shards mt-0.5">+${run.haul.shardsPerRunner}</div></div>
+    <div class="arcade-well p-2.5"><div class="font-display text-[0.66rem] tracking-wider text-[var(--muted-foreground)]">${fixer.short.toUpperCase()} REP</div><div class="font-bold text-base tabular-nums mt-0.5" style="color:${fixer.color};">+${run.haul.rep}</div></div>
+    <div class="arcade-well p-2.5"><div class="font-display text-[0.66rem] tracking-wider text-[var(--muted-foreground)]">CORES/EA • LOOT</div><div class="font-bold text-base tabular-nums text-cores mt-0.5">+${run.haul.coresPerRunner} • ${run.haul.items}</div></div>
   `;
-  document.getElementById("debrief-modal").classList.remove("hidden");
+  openModalDialog("debrief-modal");
   refreshHeader();
 }
 
@@ -170,7 +177,7 @@ function returnToHub() {
   game.enemies = []; game.projectiles = []; game.popups = [];
   for (const r of activeRunners()) if (r.hp <= 0) r.hp = Math.max(1, Math.round(r.maxHp * 0.30));
   if (hadRun) advanceDay();
-  document.getElementById("debrief-modal").classList.add("hidden");
+  closeModalDialog("debrief-modal");
   syncModeDom();
   refreshAllUi();
   if (hadRun) { saveGame(true); maybeTriggerRandomEvent(); }

@@ -3,11 +3,15 @@
 // Load order is defined in public/index.html; see AGENTS.md before reordering.
 
 // Event Wiring
-document.getElementById("btn-discovery-ok").addEventListener("click", () => { document.getElementById("discovery-modal").classList.add("hidden"); showNextDiscovery(); });
+document.getElementById("btn-discovery-ok").addEventListener("click", () => { closeModalDialog("discovery-modal"); });
+document.getElementById("discovery-modal").addEventListener("close", () => { showNextDiscovery(); });
 document.querySelectorAll(".mtab-btn").forEach(b => b.addEventListener("click", () => setManagementTab(b.dataset.mtab)));
 document.querySelectorAll(".hubside-btn").forEach(b => b.addEventListener("click", () => setHubSideTab(b.dataset.hubside)));
 document.querySelectorAll(".slotfilter-btn").forEach(b => b.addEventListener("click", () => { game.slotFilter = b.dataset.slotfilter; renderInventoryTab(); }));
 document.getElementById("btn-focus-runner").addEventListener("click", fitClassBoard);
+document.getElementById("cur-runner-wallet").addEventListener("click", () => {
+  if (game.mode === "management") setManagementTab("boards");
+});
 
 document.getElementById("btn-header-gigs").addEventListener("click", () => setManagementTab("gigs"));
 document.getElementById("btn-speed").addEventListener("click", () => { const sp = [1, 2, 4]; game.speed = sp[(sp.indexOf(game.speed) + 1) % sp.length]; document.getElementById("btn-speed").textContent = `${game.speed}×`; });
@@ -71,12 +75,5 @@ document.getElementById("btn-salvage-junk").addEventListener("click", () => {
   showToast(`SCRAPPED ${cnt} ITEMS → ${parts.join(" & ")}`, "#ffbe2e"); refreshAllUi();
 });
 document.getElementById("chk-auto-salvage").addEventListener("change", e => { game.autoSalvageCommon = e.target.checked; });
-document.getElementById("btn-buy-crate").addEventListener("click", () => {
-  if (game.nuyen < 110) { showToast("NEED ¥110 FOR CRATE", "#ffaa1c"); return; }
-  game.nuyen -= 110;
-  const bm = computeTotalMods(), it = rollItem(Math.max(1, Math.min(6, Math.ceil((game.highestWave + game.starRank) / 3))), game.starRank >= 3 ? 2 : 1, bm.lootLuck + 0.25);
-  addLootItem(it);
-  showToast(`CRATE: [T${it.waveTier} ${RARITIES[it.rarityIdx].name.toUpperCase()}] ${it.name}`, RARITIES[it.rarityIdx].color); refreshAllUi();
-});
 
 window.addEventListener("themechange", () => { drawHubScene(performance.now()); drawSkillBoard(); });

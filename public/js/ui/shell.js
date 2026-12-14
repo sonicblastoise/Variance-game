@@ -1,26 +1,94 @@
-// js/ui/shell.js - UI renderers: home-base modal, mode sync, header, hub side tabs
+// js/ui/shell.js - UI renderers: native <dialog> helpers, home-base modal, mode sync, header, hub side tabs
 // Classic script (not an ES module): top-level declarations are shared globals.
 // Load order is defined in public/index.html; see AGENTS.md before reordering.
 
 // =========================================================================
-// 18. UI RENDERERS
+// 18. UI RENDERERS & NATIVE DIALOG HELPERS
 // =========================================================================
+function openModalDialog(id) {
+  const dlg = document.getElementById(id);
+  if (!dlg) return;
+  if (typeof dlg.showModal === "function") {
+    if (!dlg.open) dlg.showModal();
+  } else {
+    dlg.setAttribute("open", "");
+    dlg.classList.remove("hidden");
+  }
+}
+
+function closeModalDialog(id) {
+  const dlg = document.getElementById(id);
+  if (!dlg) return;
+  if (typeof dlg.close === "function") {
+    if (dlg.open) dlg.close();
+  } else {
+    dlg.removeAttribute("open");
+    dlg.classList.add("hidden");
+  }
+}
+
+// Guard mandatory closedby="none" modals from Esc dismissal + polyfill closedby="any" light-dismiss
+function initDialogBehaviors() {
+  document.querySelectorAll('dialog[closedby="none"]').forEach(dlg => {
+    dlg.addEventListener("cancel", e => e.preventDefault());
+  });
+  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (e, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    document.querySelectorAll('dialog[closedby="any"]').forEach(dlg => {
+      let pressedOutside = false;
+      dlg.addEventListener("pointerdown", e => { pressedOutside = outside(e, dlg); });
+      dlg.addEventListener("pointerup", e => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+    });
+  }
+}
+initDialogBehaviors();
+
+const HOME_BASE_ICONS = {
+  base_tavern: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 11h1a3 3 0 0 1 0 6h-1"/><path d="M5 8h12v9a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8z"/><path d="M8 3v2m4-2v2m4-2v2"/></svg>`,
+  base_ripperdoc: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>`,
+  base_gym: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>`,
+  base_noodle: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8 19h8"/><path d="M9 4l2 8M15 4l-1 8"/></svg>`,
+};
+
 function renderHomeBaseModal() {
   const el = document.getElementById("homebase-cards");
-  el.innerHTML = HOME_BASES.map(hb => `
-    <div class="p-3.5 rounded-lg bg-[var(--content)] border flex flex-col justify-between gap-3" style="border-color:${hb.color}88">
-      <div class="space-y-2">
-        <div class="font-mono text-sm font-bold" style="color:${hb.color}">${hb.name}</div>
-        <div class="text-xs font-mono text-[var(--foreground)]">${hb.tagline}</div>
+  el.innerHTML = HOME_BASES.map((hb, idx) => `
+    <article class="homebase-card" style="--hb-color:${hb.color}">
+      <div class="space-y-3">
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="homebase-emblem" aria-hidden="true">${HOME_BASE_ICONS[hb.id] || ""}</span>
+            <div class="min-w-0">
+              <div class="font-display text-base font-bold tracking-wide leading-tight">${hb.name}</div>
+              <div class="font-mono text-[0.72rem] font-semibold mt-0.5 leading-snug" style="color:color-mix(in srgb, ${hb.color} 78%, var(--foreground))">${hb.tagline}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 font-mono text-xs tabular-nums">
+          <span class="arcade-badge arcade-badge--nuyen">¥${hb.startNuyen}</span>
+          <span class="arcade-badge arcade-badge--shards">${hb.startShards}S Vesper</span>
+        </div>
+
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${hb.desc}</p>
-        <ul class="space-y-1 text-xs font-mono pt-1">
-          ${hb.perks.map(p => `<li style="color:${hb.color}">• <span class="text-[var(--foreground)]">${p}</span></li>`).join("")}
+
+        <ul class="space-y-1.5 text-xs pt-1 border-t border-[var(--border)]">
+          ${hb.perks.map(p => `
+            <li class="flex items-start gap-1.5 leading-snug">
+              <span class="font-mono font-bold shrink-0" style="color:${hb.color}">▸</span>
+              <span>${p}</span>
+            </li>
+          `).join("")}
         </ul>
       </div>
-      <button data-pickbase="${hb.id}" class="w-full px-3 py-2 rounded text-xs font-mono font-bold cursor-pointer hover:opacity-90" style="background:${hb.color};color:#070b15;">
+
+      <button type="button" data-pickbase="${hb.id}" ${idx === 0 ? "autofocus" : ""} class="homebase-cta">
         ESTABLISH BASE
       </button>
-    </div>
+    </article>
   `).join("");
 
   el.querySelectorAll("[data-pickbase]").forEach(btn => btn.addEventListener("click", () => {
@@ -33,7 +101,7 @@ function renderHomeBaseModal() {
     if (hb.facilityType === "tavern") rollTavernNeophytes();
     if (hb.id === "base_ripperdoc") starterVesper.equip.weapon.mod = ITEM_MODS[0];
     syncHubVisitors();
-    document.getElementById("homebase-modal").classList.add("hidden");
+    closeModalDialog("homebase-modal");
     document.getElementById("hub-base-label").textContent = `Home Base: ${hb.name}`;
     showToast(`HOME BASE ESTABLISHED: ${hb.name.toUpperCase()}`, hb.color);
     saveGame(true);
@@ -48,9 +116,10 @@ function syncModeDom() {
   document.getElementById("btn-header-gigs").classList.toggle("hidden", inCombat);
   document.getElementById("hdr-combat-controls").classList.toggle("hidden", !inCombat);
   const mp = document.getElementById("hdr-mode-pill");
-  mp.textContent = inCombat ? "ACTIVE GIG" : "SPRAWL HUB";
-  mp.style.color = inCombat ? "#ff4466" : "#1cf2ff";
-  mp.style.borderColor = inCombat ? "#ff4466" : "#1cf2ff";
+  mp.dataset.mode = inCombat ? "combat" : "management";
+  const mt = document.getElementById("hdr-mode-text");
+  if (mt) mt.textContent = inCombat ? "ACTIVE GIG" : "SPRAWL HUB";
+  else mp.textContent = inCombat ? "ACTIVE GIG" : "SPRAWL HUB";
 }
 
 function refreshHeader() {
@@ -69,8 +138,12 @@ function refreshHeader() {
   }
 
   const mcPill = document.getElementById("hdr-megacorp-pill");
-  if (game.evolvedMegacorps.size > 0) { mcPill.textContent = `${game.evolvedMegacorps.size} MEGACORP${game.evolvedMegacorps.size > 1 ? "S" : ""}`; mcPill.classList.remove("hidden"); }
-  else mcPill.classList.add("hidden");
+  if (game.evolvedMegacorps.size > 0) {
+    mcPill.textContent = `${game.evolvedMegacorps.size} MEGACORP${game.evolvedMegacorps.size > 1 ? "S" : ""}`;
+    mcPill.classList.remove("hidden");
+  } else {
+    mcPill.classList.add("hidden");
+  }
 
   const vetsReady = availableUniqueVeterans().length;
   const totalRecruits = game.tavernPool.length + vetsReady;
@@ -87,8 +160,8 @@ function refreshHeader() {
   document.getElementById("hub-cred-bar").style.width = `${pct}%`;
   document.getElementById("hub-cred-text").textContent = game.starRank >= 5 ? `${hub.cred} Cred (MAX)` : `${hub.cred} / ${nextT} Cred`;
 
-  document.getElementById("hub-fixer-rep-bar").innerHTML = `<span class="text-[var(--muted-foreground)] font-bold">FIXER REP:</span>` + FIXER_LIST.map(fx =>
-    `<span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] tabular-nums" style="color:${fx.color};">${fx.short}: <strong>${game.fixerRep[fx.id] || 0}</strong></span>`
+  document.getElementById("hub-fixer-rep-bar").innerHTML = `<span class="font-display text-[0.7rem] tracking-wider text-[var(--muted-foreground)] font-bold">FIXER REP:</span>` + FIXER_LIST.map(fx =>
+    `<span class="arcade-badge tabular-nums" style="border-color:color-mix(in srgb, ${fx.color} 45%, var(--border));"><span class="w-2 h-2 rounded-full shrink-0" style="background:${fx.color};"></span>${fx.short} <strong>${game.fixerRep[fx.id] || 0}</strong></span>`
   ).join("");
 }
 
@@ -99,7 +172,8 @@ function setHubSideTab(sub) {
   document.getElementById("hub-side-ledger").classList.toggle("hidden", sub !== "ledger");
   document.querySelectorAll(".hubside-btn").forEach(btn => {
     const act = btn.dataset.hubside === sub;
-    btn.className = `hubside-btn flex-1 px-2 py-1.5 text-xs font-mono font-bold rounded border cursor-pointer ${act ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--content)] border-[var(--border)] text-[var(--foreground)]"}`;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-pressed", String(act));
   });
   renderHubSidebar();
 }

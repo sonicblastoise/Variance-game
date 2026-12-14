@@ -1,23 +1,96 @@
-// js/render/hub-canvas.js - Sprawl district canvas + pointer input
+// js/render/hub-canvas.js - Sprawl district 7x5 Neo-Arcade canvas + pointer input
 // Classic script (not an ES module): top-level declarations are shared globals.
 // Load order is defined in public/index.html; see AGENTS.md before reordering.
 
 // --- SPRAWL DISTRICT CANVAS ---
 const hCanvas = document.getElementById("hub-canvas"), hCtx = hCanvas.getContext("2d");
+
 function hubMetrics() {
-  const cw = hCanvas.clientWidth, ch = hCanvas.clientHeight, pad = 16;
-  const cellW = Math.floor((cw - pad * 2) / HUB_COLS), cellH = Math.floor((ch - pad * 2) / HUB_ROWS);
-  return { cw, ch, cellW, cellH, ox: Math.floor((cw - cellW * HUB_COLS) * 0.5), oy: Math.floor((ch - cellH * HUB_ROWS) * 0.5) };
+  const host = hCanvas.parentElement || hCanvas;
+  const cw = Math.min(4096, Math.max(0, host.clientWidth || hCanvas.clientWidth));
+  const ch = Math.min(4096, Math.max(0, host.clientHeight || hCanvas.clientHeight));
+  const pad = 14;
+  const cellW = Math.max(24, Math.floor((cw - pad * 2) / HUB_COLS));
+  const cellH = Math.max(24, Math.floor((ch - pad * 2) / HUB_ROWS));
+  return {
+    cw, ch, cellW, cellH,
+    ox: Math.floor((cw - cellW * HUB_COLS) * 0.5),
+    oy: Math.floor((ch - cellH * HUB_ROWS) * 0.5),
+  };
 }
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w * 0.5, h * 0.5);
+  if (typeof ctx.roundRect === "function") {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, rad);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+}
+
 function drawHubScene(now) {
   if (game.mode !== "management" || game.mtab !== "district") return;
-  const dpr = window.devicePixelRatio || 1, { cw, ch, cellW, cellH, ox, oy } = hubMetrics();
+  const dpr = Math.min(2, window.devicePixelRatio || 1), { cw, ch, cellW, cellH, ox, oy } = hubMetrics();
   if (!cw || !ch) return;
-  if (hCanvas.width !== Math.floor(cw * dpr) || hCanvas.height !== Math.floor(ch * dpr)) { hCanvas.width = Math.floor(cw * dpr); hCanvas.height = Math.floor(ch * dpr); }
+  const tw = Math.floor(cw * dpr), th = Math.floor(ch * dpr);
+  if (hCanvas.width !== tw || hCanvas.height !== th) {
+    hCanvas.width = tw;
+    hCanvas.height = th;
+  }
   hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  hCtx.fillStyle = document.documentElement.classList.contains("light") ? "#111828" : "#070b15";
+
+  const isLight = document.documentElement.classList.contains("light");
+  const pal = isLight
+    ? {
+        bg: "#e6dfd0",
+        streetDot: "rgba(36, 48, 74, 0.14)",
+        emptyFill: "#f5f1e6",
+        emptyBorder: "#cbc2ae",
+        emptyCoord: "rgba(82, 95, 122, 0.45)",
+        tileFill: "#fffdf7",
+        tileTitle: "#141c2e",
+        selStroke: "#00779e",
+        hovStroke: "#525f7a",
+        shadow: "rgba(36, 48, 74, 0.14)",
+        popupBg: "rgba(20, 28, 46, 0.92)",
+      }
+    : {
+        bg: "#090e1d",
+        streetDot: "rgba(148, 167, 206, 0.12)",
+        emptyFill: "#0e1529",
+        emptyBorder: "rgba(70, 96, 152, 0.34)",
+        emptyCoord: "rgba(148, 167, 206, 0.28)",
+        tileFill: "#141f3b",
+        tileTitle: "#f2f6ff",
+        selStroke: "#1cf2ff",
+        hovStroke: "rgba(242, 246, 255, 0.55)",
+        shadow: "rgba(3, 6, 14, 0.55)",
+        popupBg: "rgba(10, 14, 29, 0.92)",
+      };
+
+  // District backdrop
+  hCtx.fillStyle = pal.bg;
   hCtx.fillRect(0, 0, cw, ch);
+
+  // Subtle street intersection dots
+  hCtx.fillStyle = pal.streetDot;
+  for (let y = 0; y <= HUB_ROWS; y++) {
+    for (let x = 0; x <= HUB_COLS; x++) {
+      hCtx.beginPath();
+      hCtx.arc(ox + x * cellW, oy + y * cellH, 1.5, 0, Math.PI * 2);
+      hCtx.fill();
+    }
+  }
+
   const hubStats = computeHubStats(false);
+  const compact = cellW < 78 || cellH < 64;
 
   for (let y = 0; y < HUB_ROWS; y++) {
     for (let x = 0; x < HUB_COLS; x++) {
@@ -25,42 +98,144 @@ function drawHubScene(now) {
       const isSel = game.selectedPlot.x === x && game.selectedPlot.y === y;
       const isHov = game.hoveredPlot && game.hoveredPlot.x === x && game.hoveredPlot.y === y;
       const cell = game.hubGrid[y][x];
-      hCtx.fillStyle = cell ? "#111a2e" : "#0b1120";
-      hCtx.fillRect(px + 2, py + 2, cellW - 4, cellH - 4);
-      hCtx.strokeStyle = isSel ? "#1cf2ff" : isHov ? "rgba(255,255,255,0.45)" : "rgba(110,130,170,0.22)";
-      hCtx.lineWidth = isSel ? 2.5 : 1;
-      hCtx.strokeRect(px + 2, py + 2, cellW - 4, cellH - 4);
-      if (cell) {
-        const def = FACILITIES[cell.type], mc = cell.megacorp ? MEGACORP_BY_ID[cell.megacorp] : null, col = mc ? mc.color : def.color;
-        hCtx.save(); hCtx.fillStyle = `${col}22`; hCtx.strokeStyle = col; hCtx.lineWidth = mc || cell.isHomeBase ? 2.5 : 1.6;
-        hCtx.fillRect(px + 6, py + 6, cellW - 12, cellH - 12); hCtx.strokeRect(px + 6, py + 6, cellW - 12, cellH - 12);
-        hCtx.fillStyle = col; hCtx.fillRect(px + 6, py + 6, cellW - 12, 4);
-        hCtx.font = "bold 12px ui-monospace, monospace"; hCtx.textAlign = "center"; hCtx.fillStyle = "#eef6ff";
-        hCtx.fillText(mc ? mc.short : def.short, px + cellW * 0.5, py + cellH * 0.5 - 2);
-        hCtx.font = "12px ui-monospace, monospace"; hCtx.fillStyle = col;
-        hCtx.fillText(mc ? "MEGACORP" : cell.isHomeBase ? `HQ Lv.${cell.level}` : `Lv.${cell.level}`, px + cellW * 0.5, py + cellH * 0.5 + 14);
-        hCtx.restore();
+
+      // Plot base card
+      drawRoundedRectPath(hCtx, px + 3, py + 3, cellW - 6, cellH - 6, 8);
+      hCtx.fillStyle = cell ? pal.tileFill : pal.emptyFill;
+      hCtx.fill();
+      hCtx.strokeStyle = isSel ? pal.selStroke : isHov ? pal.hovStroke : pal.emptyBorder;
+      hCtx.lineWidth = isSel ? 2.5 : 1.2;
+      hCtx.stroke();
+
+      if (!cell) {
+        // Subtle empty-plot coordinate / build affordance
+        if (isSel || isHov) {
+          hCtx.save();
+          hCtx.font = `700 ${compact ? 10 : 11}px "JetBrains Mono", ui-monospace, monospace`;
+          hCtx.textAlign = "center";
+          hCtx.textBaseline = "middle";
+          hCtx.fillStyle = isSel ? pal.selStroke : pal.emptyCoord;
+          hCtx.fillText(isSel ? "+ BUILD" : `${x + 1},${y + 1}`, px + cellW * 0.5, py + cellH * 0.5);
+          hCtx.restore();
+        }
+        continue;
       }
+
+      const def = FACILITIES[cell.type], mc = cell.megacorp ? MEGACORP_BY_ID[cell.megacorp] : null;
+      const col = mc ? mc.color : def.color;
+      const bx = px + 6, by = py + 6, bw = cellW - 12, bh = cellH - 12;
+
+      hCtx.save();
+      // Hard arcade drop shadow under venue card
+      drawRoundedRectPath(hCtx, bx, by + 2, bw, bh, 7);
+      hCtx.fillStyle = pal.shadow;
+      hCtx.fill();
+
+      // Venue body
+      drawRoundedRectPath(hCtx, bx, by, bw, bh, 7);
+      hCtx.fillStyle = pal.tileFill;
+      hCtx.fill();
+      hCtx.fillStyle = isLight ? `${col}1c` : `${col}24`;
+      hCtx.fill();
+      hCtx.strokeStyle = col;
+      hCtx.lineWidth = mc || cell.isHomeBase ? 2.2 : 1.5;
+      hCtx.stroke();
+
+      // Colored arcade awning bar across top
+      hCtx.save();
+      drawRoundedRectPath(hCtx, bx, by, bw, bh, 7);
+      hCtx.clip();
+      hCtx.fillStyle = col;
+      hCtx.fillRect(bx, by, bw, compact ? 4 : 5);
+      hCtx.restore();
+
+      // Venue title
+      const label = mc ? mc.short : def.short;
+      hCtx.font = `700 ${compact ? 10 : 12}px "Chakra Petch", ui-sans-serif, sans-serif`;
+      hCtx.textAlign = "center";
+      hCtx.textBaseline = "middle";
+      hCtx.fillStyle = pal.tileTitle;
+      hCtx.fillText(label, px + cellW * 0.5, py + cellH * 0.5 - (compact ? 4 : 6));
+
+      // Sublabel (HQ / Lv / MEGACORP)
+      const subText = mc ? "MEGACORP" : cell.isHomeBase ? `★ HQ Lv.${cell.level}` : `Lv.${cell.level}`;
+      hCtx.font = `700 ${compact ? 9 : 11}px "JetBrains Mono", ui-monospace, monospace`;
+      hCtx.fillStyle = isLight ? "#32415c" : col;
+      hCtx.fillText(subText, px + cellW * 0.5, py + cellH * 0.5 + (compact ? 7 : 9));
+
+      // Compact level pips along bottom of tile
+      if (!compact && bh >= 54) {
+        const pipW = 6, pipGap = 3, totalW = 5 * pipW + 4 * pipGap;
+        const startX = px + (cellW - totalW) * 0.5;
+        const pipY = by + bh - 8;
+        for (let i = 0; i < 5; i++) {
+          hCtx.fillStyle = i < cell.level ? col : (isLight ? "rgba(36,48,74,0.16)" : "rgba(255,255,255,0.14)");
+          hCtx.fillRect(startX + i * (pipW + pipGap), pipY, pipW, 3);
+        }
+      }
+      hCtx.restore();
     }
   }
 
+  // Animated Synergy Links
   for (const l of hubStats.comboLinks) {
-    const x1 = ox + (l.x1 + 0.5) * cellW, y1 = oy + (l.y1 + 0.5) * cellH, x2 = ox + (l.x2 + 0.5) * cellW, y2 = oy + (l.y2 + 0.5) * cellH;
-    hCtx.save(); hCtx.strokeStyle = l.color; hCtx.lineWidth = 2.5; hCtx.setLineDash([5, 4]); hCtx.lineDashOffset = -(now * 0.02);
-    hCtx.beginPath(); hCtx.moveTo(x1, y1); hCtx.lineTo(x2, y2); hCtx.stroke(); hCtx.restore();
-  }
-  for (const v of game.hubVisitors) {
-    const vx = ox + v.x * cellW, vy = oy + v.y * cellH;
-    hCtx.save(); hCtx.fillStyle = v.color; hCtx.beginPath(); hCtx.arc(vx, vy, v.isRunner ? 5.5 : 3.5, 0, Math.PI * 2); hCtx.fill();
-    if (v.isRunner) { hCtx.strokeStyle = "#fff"; hCtx.lineWidth = 1.5; hCtx.stroke(); }
+    const x1 = ox + (l.x1 + 0.5) * cellW, y1 = oy + (l.y1 + 0.5) * cellH;
+    const x2 = ox + (l.x2 + 0.5) * cellW, y2 = oy + (l.y2 + 0.5) * cellH;
+    hCtx.save();
+    hCtx.strokeStyle = l.color;
+    hCtx.lineWidth = 2.6;
+    hCtx.setLineDash([6, 4]);
+    hCtx.lineDashOffset = -(now * 0.022);
+    hCtx.beginPath();
+    hCtx.moveTo(x1, y1);
+    hCtx.lineTo(x2, y2);
+    hCtx.stroke();
     hCtx.restore();
   }
+
+  // Wandering Runners & Sprawl Visitors
+  for (const v of game.hubVisitors) {
+    const vx = ox + v.x * cellW, vy = oy + v.y * cellH;
+    hCtx.save();
+    if (v.isRunner) {
+      hCtx.fillStyle = `${v.color}33`;
+      hCtx.beginPath();
+      hCtx.arc(vx, vy, 9, 0, Math.PI * 2);
+      hCtx.fill();
+    }
+    hCtx.fillStyle = v.color;
+    hCtx.beginPath();
+    hCtx.arc(vx, vy, v.isRunner ? 5.5 : 3.5, 0, Math.PI * 2);
+    hCtx.fill();
+    if (v.isRunner) {
+      hCtx.strokeStyle = isLight ? "#141c2e" : "#ffffff";
+      hCtx.lineWidth = 1.6;
+      hCtx.stroke();
+    }
+    hCtx.restore();
+  }
+
+  // High-contrast floating activity popups (always readable over both Dark and Light grids!)
   for (const p of game.hubPopups) {
-    const t = p.age / p.dur, px = ox + p.gx * cellW, py = oy + p.gy * cellH - t * 24;
-    hCtx.save(); hCtx.globalAlpha = Math.max(0, 1 - t * t);
-    hCtx.font = "bold 12px ui-monospace, monospace"; hCtx.textAlign = "center";
-    hCtx.fillStyle = "#000"; hCtx.fillText(p.text, px + 1, py + 1);
-    hCtx.fillStyle = p.color; hCtx.fillText(p.text, px, py); hCtx.restore();
+    const t = p.age / p.dur;
+    const px = ox + p.gx * cellW, py = oy + p.gy * cellH - t * 26;
+    hCtx.save();
+    hCtx.globalAlpha = Math.max(0, 1 - t * t);
+    hCtx.font = `700 11px "JetBrains Mono", ui-monospace, monospace`;
+    hCtx.textAlign = "center";
+    hCtx.textBaseline = "middle";
+    const tw = hCtx.measureText(p.text).width;
+    const padX = 7, boxH = 19;
+    const clampedX = Math.max(tw * 0.5 + padX + 4, Math.min(cw - tw * 0.5 - padX - 4, px));
+    drawRoundedRectPath(hCtx, clampedX - tw * 0.5 - padX, py - boxH * 0.5, tw + padX * 2, boxH, 6);
+    hCtx.fillStyle = pal.popupBg;
+    hCtx.fill();
+    hCtx.strokeStyle = p.color;
+    hCtx.lineWidth = 1.2;
+    hCtx.stroke();
+    hCtx.fillStyle = p.color;
+    hCtx.fillText(p.text, clampedX, py + 0.5);
+    hCtx.restore();
   }
 }
 
@@ -73,7 +248,8 @@ hCanvas.addEventListener("pointermove", e => {
     const cell = game.hubGrid[gy][gx];
     if (cell) {
       const def = FACILITIES[cell.type], mc = cell.megacorp ? MEGACORP_BY_ID[cell.megacorp] : null;
-      hint.innerHTML = `<strong style="color:${mc ? mc.color : def.color}">${mc ? mc.name : `${def.name} Lv.${cell.level}`}${cell.isHomeBase ? " [HOME BASE]" : ""}</strong> — Visits: ${cell.visits}`;
+      const col = mc ? mc.color : def.color;
+      hint.innerHTML = `<strong style="color:color-mix(in srgb, ${col} 75%, var(--foreground))">${mc ? mc.name : `${def.name} Lv.${cell.level}`}${cell.isHomeBase ? " [HOME BASE]" : ""}</strong> — Visits: ${cell.visits}`;
     } else hint.textContent = `Empty Plot (${gx + 1},${gy + 1}) — Click to build`;
     hint.classList.remove("hidden");
   } else { game.hoveredPlot = null; hint.classList.add("hidden"); }
@@ -82,5 +258,9 @@ hCanvas.addEventListener("pointerleave", () => { game.hoveredPlot = null; docume
 hCanvas.addEventListener("pointerdown", e => {
   const rect = hCanvas.getBoundingClientRect(), { cellW, cellH, ox, oy } = hubMetrics();
   const gx = Math.floor((e.clientX - rect.left - ox) / cellW), gy = Math.floor((e.clientY - rect.top - oy) / cellH);
-  if (gx >= 0 && gy >= 0 && gx < HUB_COLS && gy < HUB_ROWS) { game.selectedPlot = { x: gx, y: gy }; setHubSideTab("build"); renderHubSidebar(); }
+  if (gx >= 0 && gy >= 0 && gx < HUB_COLS && gy < HUB_ROWS) {
+    game.selectedPlot = { x: gx, y: gy };
+    setHubSideTab("build");
+    renderHubSidebar();
+  }
 });

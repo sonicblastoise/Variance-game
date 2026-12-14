@@ -8,7 +8,8 @@ const restored = loadGame();
 syncModeDom();
 setHubSideTab("build");
 setManagementTab("district");
-if (restored) showToast(`LOADED SAVED RUN (DAY ${game.day})`, "#24ff8a");
+if (restored) showToast(`LOADED SAVED RUN (DAY ${game.day})`, "var(--success)");
+else openModalDialog("homebase-modal");
 
 let last = performance.now();
 function loop(now) {
