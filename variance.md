@@ -4,28 +4,16 @@
 
 | Field | Value |
 | --- | --- |
-| **Local Repository Path** | `/home/antigravity/neon-grid-tactics-rs` |
-| **Active Branch** | `main` |
-| **Latest Commit** | `6982149` — *Optimize WebGL2 shadow pass on wasm32 and add inline SVG favicon* |
-| **Remote GitHub URL** | *Not yet created / attached* (target: private repo `neon-grid-tactics-rs`) |
-| **Access Credentials** | **Not stored in this file for security.** See authentication notes below. |
+| **GitHub Repository** | `https://github.com/sonicblastoise/Variance-game` |
+| **Default Branch** | `main` |
+| **Access Credentials** | **Not stored in this file for security.** Managed via GitHub integration / local OS credential helper. |
 
-### Why No GitHub URL or Credentials Are Included
-1. **Remote Creation Blocked**: Creating and attaching a private GitHub repository (`neon-grid-tactics-rs`) via the managed GitHub integration requires this conversation to be inside a **Project**. Until then, all Rust commits remain ready locally on `main`.
-2. **Credential Security**: Access tokens and credentials are never printed, copied, or written to repository files.
-
-### How to Publish & Authenticate Safely
-Once you create a private `neon-grid-tactics-rs` repository on GitHub (or move this workflow into a Project), authenticate via your own local credentials (`gh auth login`, SSH key, or a fine-grained Personal Access Token stored in your OS credential helper) and push `main`:
-
-```bash
-git remote add origin https://github.com/<your-username>/neon-grid-tactics-rs.git
-git push -u origin main
-```
-
-### Committed Local Git History (`neon-grid-tactics-rs`)
+### Committed Git History Highlights
 - `4ab3788` — Initial commit: Neon Grid Tactics (Rust + Bevy 0.15.3)
 - `b42cb67` — Configure WebGL2 `Msaa::Off` for HDR Bloom and add `--dev` flag to `build-wasm.sh`
 - `6982149` — Optimize WebGL2 shadow pass on `wasm32` and add inline SVG favicon
+- `f9b01ac` — Add standalone Firebase Hosting prototype bundle (`public/index.html` + autosave) and `variance.md`
+- `fac7e86` — Configure `.firebaserc` for `variance-game` Firebase project
 
 ---
 
@@ -86,7 +74,7 @@ The project began as a **Rust + Bevy 0.15.3 isometric 3D turn-based tactical gri
     - **Synth-Gym**: Iron / Agility / Endurance drills + **1 Free Training Session per Day** for every recruit.
     - **Neon Noodle Shop**: Stamina / Reflex drills + boosted starting stats for basic Neophyte recruits + **2×+ Random Street Event** opportunities.
 
-### Phase 6 (Current Prototype State) — 3 Dedicated 8×8 Cartesian Class License Boards, Individual Resources & Cross-Board Surgery
+### Phase 6 — 3 Dedicated 8×8 Cartesian Class License Boards, Individual Resources & Cross-Board Surgery
 - **Removed Shared Board → Individual Per-Character Progression**:
   - **¥ Nuyen** remains a shared squad pool; **Data Shards (LP)** and **Black-ICE Cores** are earned and spent **individually by each Runner**.
 - **3 Complex 8×8 Cartesian License Boards (64 tiles each / 192 tiles total)** covering weapons, accessories, and armor:
@@ -97,11 +85,18 @@ The project began as a **Rust + Bevy 0.15.3 isometric 3D turn-based tactical gri
   - Crossing a Runner onto another Class Board requires **1 open Mod Slot**, **¥600 shared Nuyen**, **180 personal Shards**, **2 personal Cores**, and **6 Days** of benched recovery.
   - Permanently applies **Equipment Slot Degradation** to one random slot (`Weapon`, `Accessory`, or `Armor`) on that character—equipped gear in degraded slots decays in Durability each combat wave (reducing effective stats) and requires **¥ Nuyen Field Repair**.
 
+### Phase 7 (Current State) — Modularization & Multi-Session Agent Workflow
+- Published repository to `sonicblastoise/Variance-game` (`main`).
+- Split monolithic `public/index.html` (3,825 lines / 259 KB) into `public/index.html` (319 lines), `public/css/style.css`, and 27 focused classic-script files under `public/js/{data,systems,render,ui}/` plus `public/js/main.js` — keeping it zero-build and directly compatible with Firebase Hosting.
+- Added `AGENTS.md` (persistent project rules, file map, architecture conventions, and design invariants) and `ROADMAP.md` (open decisions and prioritized next tasks) so short, focused conversations can iterate without context bloat.
+- Verified split build end-to-end in headless Chrome (home base selection, all 5 management tabs, 3 canvases, Gig launch/combat/extraction, theme toggle, `localStorage` save/restore on reload, zero console errors, zero 404s).
+
 ---
 
 ## 4. Key Workspace & Prototype Files
 
-- **Rust + Bevy Workspace (Phase 1)**: `/home/antigravity/neon-grid-tactics-rs/`
-- **Standalone Deployable Prototype (Phase 6 + Autosave & Theme Toggle)**: `/home/antigravity/neon-grid-tactics-rs/public/index.html`
-- **Firebase Hosting Config**: `/home/antigravity/neon-grid-tactics-rs/firebase.json` & `.firebaserc.example`
-- **Conversation Browser Artifacts**: `neon_grid_idler.html` (Phase 6), `neon_grid_tactics.html` (Phase 1 superseded)
+- **Agent Instructions & Roadmap**: `AGENTS.md`, `ROADMAP.md`, `variance.md`
+- **Active Web Prototype (Phase 7, Modularized)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
+- **Firebase Hosting Config**: `firebase.json`, `.firebaserc`, `.firebaserc.example`
+- **Legacy Rust + Bevy Workspace (Phase 1)**: `Cargo.toml`, `crates/tactics_core/`, `crates/tactics_game/`, `assets/`
+

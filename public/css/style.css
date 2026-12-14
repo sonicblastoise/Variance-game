@@ -1,0 +1,33 @@
+/* Neon Grid: Sprawl & Squad - theme tokens and custom styles (Tailwind v4 browser build handles utilities). */
+:root {
+  --background: #070b15;
+  --foreground: #e6eefb;
+  --card: #0d1424;
+  --content: #121c31;
+  --border: #233250;
+  --primary: #1cf2ff;
+  --primary-foreground: #070b15;
+  --muted-foreground: #8fa2c2;
+  --warning: #ffbe2e;
+  --success: #24ff8a;
+  --error: #ff4d6d;
+}
+html.light {
+  --background: #eef3fa;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --content: #f4f7fc;
+  --border: #cbd5e1;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --muted-foreground: #475569;
+  --warning: #d97706;
+  --success: #059669;
+  --error: #e11d48;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); }
+canvas { display: block; touch-action: none; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
