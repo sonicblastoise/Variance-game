@@ -60,10 +60,10 @@ Only open the specific files relevant to your task instead of reading the whole 
 
 These rules reflect explicit design decisions recorded in `variance.md`:
 1. **No idle/passive creep in Sprawl Hub**: Zero passive Nuyen generation, zero passive Energy regeneration, and zero passive permanent stat growth while idling in management mode. Energy refreshes only on **New Day** after returning from a Gig.
-2. **Black-boxed synergies & Megacorps**: Never spoil adjacency combo recipes or Megacorp evolution requirements before the player discovers them. Concrete building upgrades stay transparent; discoveries log to the Discoveries ledger once triggered.
-3. **Economy split**: **¥ Nuyen** is a shared squad pool; **Data Shards (LP)** and **Black-ICE Cores** are earned and spent **individually per Runner**. Scrapping Tier 1–3 gear yields ¥ Nuyen; Tier 4+ gear yields Data Shards.
+2. **Black-boxed Mechanics**: Never spoil adjacency combo recipes or Megacorp evolution requirements before the player discovers them. Concrete building upgrades stay transparent; discoveries log to the Discoveries ledger once triggered. Exact formulas for combat mechanics should never be stated explicitly. Requirements and mechanics for unlocking upgrades or new features should remain hidden unless explicitly requested in the prompt.
+3. **Economy split**: **元 Chips** is a shared squad pool; **DD Fragments** are earned and spent **individually per Runner**. **Certificates (CP)** are earned on runner level up. Scrapping Tier 1–4 gear yields ¥ Nuyen; Tier 5+ gear yields DD Fragments.
 4. **3-Range-Band combat**: Melee (Close), Firearms (Mid), Hacking/Magic (Long). Only melee weapons/skills cause a Runner to close distance.
-5. **Cross-Board Neural Surgery stays costly**: Crossing a Runner onto another Class Board requires an open Mod Slot, shared Nuyen, personal Shards/Cores, 6 days benched recovery, and permanently degrades one random equipment slot (Weapon, Accessory, or Armor).
+5. **Cross-Board Neural Surgery stays costly**: Crossing a Runner onto another Class Board requires an open Mod Slot, shared Nuyen, personal Fragments, 6 days benched recovery, and permanently degrades one random equipment slot over a random time horizon (4-12 days) (Weapon, Accessory, or Armor).
 
 ## 5. Session Workflow & Verification
 
