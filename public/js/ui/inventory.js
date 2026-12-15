@@ -119,7 +119,7 @@ function closeRunnerDetail() {
 }
 
 function setRunnerTab(rtab) {
-  const valid = ["overview", "licenses", "gear"].includes(rtab) ? rtab : "overview";
+  const valid = ["overview", "training", "licenses", "gear"].includes(rtab) ? rtab : "overview";
   game.runnerTab = valid;
   renderSquadScreen();
   if (valid === "licenses") requestAnimationFrame(fitClassBoard);
@@ -128,7 +128,6 @@ function setRunnerTab(rtab) {
 function renderRunnerSummaryRow(r, bm, opts = {}) {
   const cls = runnerClassInfo(r);
   const st = computeRunnerStats(r, bm);
-  const dps = computeRunnerDisplayDps(r, st);
   return `
     <div ${opts.selectAttr} class="squad-runner-row" style="--runner-accent:${r.accent}">
       ${renderRunnerPortrait(r, false)}
@@ -141,7 +140,7 @@ function renderRunnerSummaryRow(r, bm, opts = {}) {
         <div class="squad-core-stats">
           <span class="core-stat"><span class="core-stat-k">ROLE</span><span class="core-stat-v">${r.role}</span></span>
           <span class="core-stat"><span class="core-stat-k">HP</span><span class="core-stat-v tabular-nums">${st.maxHp}</span></span>
-          <span class="core-stat"><span class="core-stat-k">DPS</span><span class="core-stat-v tabular-nums">${dps}</span></span>
+          <span class="core-stat"><span class="core-stat-k">DMG</span><span class="core-stat-v tabular-nums">${st.dmg}</span></span>
           <span class="core-stat"><span class="core-stat-k">SKILL</span><span class="core-stat-v">${r.signature}</span></span>
         </div>
       </div>
@@ -387,7 +386,7 @@ function renderRunnerDetailHeader(r) {
     btn.classList.toggle("is-active", act);
     btn.setAttribute("aria-selected", String(act));
   });
-  for (const k of ["overview", "licenses", "gear"]) {
+  for (const k of ["overview", "training", "licenses", "gear"]) {
     document.getElementById(`rpanel-${k}`).classList.toggle("hidden", k !== game.runnerTab);
   }
 }
@@ -629,6 +628,7 @@ function renderSquadScreen() {
   if (!r) { closeRunnerDetail(); return; }
   renderRunnerDetailHeader(r);
   if (game.runnerTab === "overview") renderRunnerOverviewLayer();
+  else if (game.runnerTab === "training") renderRunnerTrainingLayer();
   else if (game.runnerTab === "licenses") renderNodeInspector();
   else if (game.runnerTab === "gear") renderRunnerGearLayer();
 }

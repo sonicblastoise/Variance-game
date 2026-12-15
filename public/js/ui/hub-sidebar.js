@@ -188,26 +188,78 @@ function previewDrillGains(drill, mult) {
   return String(raw || "").split(/,\s*/).filter(Boolean);
 }
 
+function renderRunnerStatStripHtml(r, st) {
+  const statCells = [
+    { label: "HP",     val: st.maxHp,                              train: r.trainHp > 0 ? `+${r.trainHp}` : "" },
+    { label: "DAMAGE", val: st.dmg,                                train: r.trainDmg > 0 ? `+${r.trainDmg}` : "" },
+    { label: "ARMOR",  val: st.armor,                              train: r.trainArmor > 0 ? `+${r.trainArmor}` : "" },
+    { label: "CRIT",   val: `${Math.round(st.critChance * 100)}%`, train: r.trainCrit > 0 ? `+${parseFloat((r.trainCrit * 100).toFixed(1))}%` : "" },
+    { label: "SPEED",  val: `${st.atkSpd.toFixed(2)}/s`,           train: r.trainSpd > 0 ? `+${parseFloat(r.trainSpd.toFixed(3))}` : "" },
+  ];
+  return `
+    <section class="runner-stat-grid" aria-label="Core stats">
+      ${statCells.map(c => `
+        <div class="runner-stat-cell">
+          <div class="flex items-center justify-between gap-1">
+            <span class="runner-stat-k">${c.label}</span>
+            ${c.train ? `<span class="runner-stat-train tabular-nums" title="Trained bonus">${c.train}</span>` : ""}
+          </div>
+          <div class="runner-stat-v tabular-nums">${c.val}</div>
+        </div>
+      `).join("")}
+    </section>`;
+}
+
+function availableTrainingDrills() {
+  const primaryBase = game.homeBase || HOME_BASES[0];
+  const unlockedGroups = [];
+
+  // 1. Starter Home Base drills (always unlocked)
+  unlockedGroups.push({
+    source: FACILITIES[primaryBase.facilityType].short,
+    drills: primaryBase.basicDrills,
+  });
+
+  // 2. Any other venue-specific drills whose facility has been built in the Sprawl (hidden until built!)
+  for (const hb of HOME_BASES) {
+    if (hb.id === primaryBase.id) continue;
+    if (maxBuildingLevel(hb.facilityType) > 0) {
+      unlockedGroups.push({
+        source: FACILITIES[hb.facilityType].short,
+        drills: hb.basicDrills,
+      });
+    }
+  }
+
+  // 3. VR Training Dojo drills (hidden until VR Training Dojo is built!)
+  if (maxBuildingLevel("dojo") > 0) {
+    unlockedGroups.push({
+      source: FACILITIES.dojo.short,
+      drills: VR_DOJO_DRILLS,
+    });
+  }
+
+  const multiSource = unlockedGroups.length > 1;
+  const out = [];
+  for (const g of unlockedGroups) {
+    for (const d of g.drills) {
+      out.push({ ...d, sourceLabel: multiSource ? g.source : "" });
+    }
+  }
+  return out;
+}
+
 function renderRunnerOverviewLayer() {
   if (game.mode !== "management" || game.mtab !== "squad" || game.squadView !== "runner" || game.runnerTab !== "overview") return;
   const r = managedRunner();
   if (!r) return;
   const bm = computeTotalMods(), el = document.getElementById("runner-overview-content");
   const st = computeRunnerStats(r, bm);
-  const dps = computeRunnerDisplayDps(r, st);
-  const drillMult = 1 + bm.trainBonus;
-  const trainBonusPct = Math.round(bm.trainBonus * 100);
-  const baseDrills = game.homeBase ? game.homeBase.basicDrills : HOME_BASES[0].basicDrills;
-  const hasDojo = maxBuildingLevel("dojo") > 0;
-  const allDrills = hasDojo ? [...baseDrills, ...VR_DOJO_DRILLS] : baseDrills;
-  const isGymHome = game.homeBase && game.homeBase.bonus && game.homeBase.bonus.freeDailyTrain;
   const isPreview = !!r.isPreview;
   const inSurg = !!r.crossBoardJob;
   const upCost = 35 * r.skillRank;
   const canUp = !isPreview && !inSurg && r.shards >= upCost;
-  const enPct = Math.max(0, Math.min(100, Math.round((r.energy / Math.max(1, r.maxEnergy)) * 100)));
-  const enCol = enPct < 20 ? "var(--error)" : enPct < 45 ? "var(--warning)" : "var(--success)";
-  const hasFreeToday = !isPreview && !inSurg && isGymHome && r.freeTrainUsedDay < game.day;
+  const skillPwrPct = Math.round(st.skillMult * 100);
 
   // Collect innate trait, committed element, and unlocked License Board skill tiles
   const passives = [];
@@ -239,136 +291,147 @@ function renderRunnerOverviewLayer() {
     });
   }
 
-  const statCells = [
-    { label: "HP",     val: st.maxHp,                                train: r.trainHp > 0 ? `+${r.trainHp}` : "" },
-    { label: "DPS",    val: dps,                                     train: "" },
-    { label: "DAMAGE", val: st.dmg,                                  train: r.trainDmg > 0 ? `+${r.trainDmg}` : "" },
-    { label: "ARMOR",  val: st.armor,                                train: r.trainArmor > 0 ? `+${r.trainArmor}` : "" },
-    { label: "CRIT",   val: `${Math.round(st.critChance * 100)}%`,   train: r.trainCrit > 0 ? `+${parseFloat((r.trainCrit * 100).toFixed(1))}%` : "" },
-    { label: "SPEED",  val: `${st.atkSpd.toFixed(2)}/s`,             train: r.trainSpd > 0 ? `+${parseFloat(r.trainSpd.toFixed(3))}` : "" },
-  ];
+  el.innerHTML = `
+    ${renderRunnerStatStripHtml(r, st)}
 
-  const skillPwrPct = Math.round(st.skillMult * 100);
+    <section class="arcade-card p-3.5 space-y-3" style="--runner-accent:${r.accent}">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="side-head">ACTIVE SKILL</span>
+          <div class="flex items-center gap-1.5">
+            ${st.uncommittedArcane ? `<span class="arcade-badge arcade-badge--warning" title="Commit to an element on the License Board to remove the -32% penalty">NO ELEMENT</span>` : ""}
+            <span class="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">${skillPwrPct}% PWR</span>
+          </div>
+        </div>
+
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="sig-icon mt-0.5" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-display text-sm font-bold tracking-wide">${r.signature}</span>
+                <span class="arcade-badge tabular-nums">RANK ${r.skillRank}</span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] leading-snug mt-0.5">${cleanSkillDesc(r.sigDesc)}</div>
+            </div>
+          </div>
+          <button type="button" data-upskill="${r.id}" ${canUp ? "" : "disabled"} class="arcade-btn arcade-btn-sm shrink-0 tabular-nums ${canUp ? "arcade-btn-primary" : ""}">
+            Rank+ (${upCost}S)
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-2.5 border-t border-[var(--border)]">
+        <span class="side-head">STANCE</span>
+        <div class="stance-grid" role="group" aria-label="${r.name} combat stance">
+          ${SKILL_STANCES.map(s => {
+            const act = r.stance === s.id;
+            return `<button type="button" data-stance="${s.id}" ${isPreview || inSurg ? "disabled" : ""} aria-pressed="${act}" class="stance-card" style="--stance-color:${s.color}" title="${s.desc}">
+              <span class="stance-card-name">${s.name}</span>
+              <span class="stance-card-desc">${s.short || s.desc}</span>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>
+
+      ${passives.length ? `
+        <div class="space-y-1.5 pt-2.5 border-t border-[var(--border)]">
+          <span class="side-head">PASSIVES</span>
+          <div class="space-y-1.5">
+            ${passives.map(p => `
+              <div class="passive-row" style="--passive-color:${p.color}">
+                <span class="passive-name">${p.badge} ${p.name}</span>
+                <span class="passive-desc">${p.desc}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>` : ""}
+    </section>
+  `;
+
+  if (isPreview) return;
+
+  const upBtn = el.querySelector("[data-upskill]");
+  if (upBtn) upBtn.addEventListener("click", () => {
+    if (r.crossBoardJob) return;
+    const cost = 35 * r.skillRank; if (r.shards < cost) return;
+    r.shards -= cost; r.skillRank++;
+    showToast(`${r.name.toUpperCase()}: ${r.signature} → RANK ${r.skillRank}`, r.accent);
+    refreshAllUi();
+  });
+  el.querySelectorAll("[data-stance]").forEach(btn => btn.addEventListener("click", () => {
+    r.stance = btn.dataset.stance;
+    renderRunnerOverviewLayer();
+  }));
+}
+
+function renderRunnerTrainingLayer() {
+  if (game.mode !== "management" || game.mtab !== "squad" || game.squadView !== "runner" || game.runnerTab !== "training") return;
+  const r = managedRunner();
+  if (!r) return;
+  const bm = computeTotalMods(), el = document.getElementById("runner-training-content");
+  const st = computeRunnerStats(r, bm);
+  const drillMult = 1 + bm.trainBonus;
+  const trainBonusPct = Math.round(bm.trainBonus * 100);
+  const allDrills = availableTrainingDrills();
+  const isGymHome = game.homeBase && game.homeBase.bonus && game.homeBase.bonus.freeDailyTrain;
+  const isPreview = !!r.isPreview;
+  const inSurg = !!r.crossBoardJob;
+  const enPct = Math.max(0, Math.min(100, Math.round((r.energy / Math.max(1, r.maxEnergy)) * 100)));
+  const enCol = enPct < 20 ? "var(--error)" : enPct < 45 ? "var(--warning)" : "var(--success)";
+  const hasFreeToday = !isPreview && !inSurg && isGymHome && r.freeTrainUsedDay < game.day;
 
   el.innerHTML = `
-    <!-- 1. Core Combat Stats Strip -->
-    <section class="runner-stat-grid" aria-label="Core stats">
-      ${statCells.map(c => `
-        <div class="runner-stat-cell">
-          <div class="flex items-center justify-between gap-1">
-            <span class="runner-stat-k">${c.label}</span>
-            ${c.train ? `<span class="runner-stat-train tabular-nums" title="Trained bonus">${c.train}</span>` : ""}
-          </div>
-          <div class="runner-stat-v tabular-nums">${c.val}</div>
+    ${renderRunnerStatStripHtml(r, st)}
+
+    ${inSurg ? `
+      <section class="arcade-card p-3.5 space-y-1.5 text-xs" style="border-color:color-mix(in srgb, var(--cores) 55%, var(--border));">
+        <div class="flex items-center justify-between gap-2">
+          <span class="side-head text-cores">NEURAL SURGERY</span>
+          <span class="arcade-badge arcade-badge--cores tabular-nums">${r.crossBoardJob.daysLeft}d LEFT</span>
         </div>
-      `).join("")}
-    </section>
-
-    <!-- 2. Side-by-Side Skills & Stance + Training Panels -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
-
-      <!-- LEFT: ACTIVE SKILL, STANCE & PASSIVES -->
-      <section class="arcade-card p-3.5 space-y-3" style="--runner-accent:${r.accent}">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="side-head">ACTIVE SKILL</span>
-            <div class="flex items-center gap-1.5">
-              ${st.uncommittedArcane ? `<span class="arcade-badge arcade-badge--warning" title="Commit to an element on the License Board to remove the -32% penalty">NO ELEMENT</span>` : ""}
-              <span class="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">${skillPwrPct}% PWR</span>
-            </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          Recovering on the Safehouse Bench (${CLASS_BOARDS[r.crossBoardJob.targetBoard].name}). Training resumes once complete.
+        </p>
+      </section>` : `
+      <section class="arcade-card p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="side-head">TRAINING</span>
+            ${trainBonusPct > 0 ? `<span class="arcade-badge arcade-badge--success tabular-nums">+${trainBonusPct}% BONUS</span>` : ""}
+            ${hasFreeToday ? `<span class="arcade-badge arcade-badge--warning">★ FREE DAILY</span>` : ""}
           </div>
-
-          <div class="flex items-start justify-between gap-2.5">
-            <div class="flex items-start gap-2.5 min-w-0">
-              <span class="sig-icon mt-0.5" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-              </span>
+          <span class="font-mono font-bold tabular-nums" style="color:${enCol}">ENERGY ${Math.round(r.energy)} / ${r.maxEnergy}</span>
+        </div>
+        <div class="arcade-meter">
+          <div class="arcade-meter-fill" style="width:${enPct}%;--meter-color:${enCol};"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+          ${allDrills.map(d => {
+            const hasEn = r.energy >= d.energyCost;
+            const hasNy = game.nuyen >= d.nuyenCost;
+            const ok = !isPreview && (hasFreeToday || (hasEn && hasNy));
+            const gains = previewDrillGains(d, drillMult);
+            const costHtml = hasFreeToday
+              ? `<span class="arcade-badge arcade-badge--warning shrink-0">★ FREE</span>`
+              : `<span class="drill-cost tabular-nums ${ok || isPreview ? "" : "is-short"}">${d.energyCost} EN · ¥${d.nuyenCost}</span>`;
+            return `<button type="button" data-drill="${d.id}" ${ok ? "" : "disabled"} class="drill-btn" style="--drill-color:${d.color}">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-display text-sm font-bold tracking-wide">${r.signature}</span>
-                  <span class="arcade-badge tabular-nums">RANK ${r.skillRank}</span>
+                  <span class="drill-title">${d.name}</span>
+                  ${d.sourceLabel ? `<span class="arcade-badge text-[0.6rem]">${d.sourceLabel}</span>` : ""}
                 </div>
-                <div class="text-xs text-[var(--muted-foreground)] leading-snug mt-0.5">${cleanSkillDesc(r.sigDesc)}</div>
+                <div class="flex flex-wrap items-center gap-1 mt-1">
+                  ${gains.map(g => `<span class="drill-gain-pill tabular-nums">${g}</span>`).join("")}
+                </div>
               </div>
-            </div>
-            <button type="button" data-upskill="${r.id}" ${canUp ? "" : "disabled"} class="arcade-btn arcade-btn-sm shrink-0 tabular-nums ${canUp ? "arcade-btn-primary" : ""}">
-              Rank+ (${upCost}S)
-            </button>
-          </div>
+              ${costHtml}
+            </button>`;
+          }).join("")}
         </div>
-
-        <div class="space-y-2 pt-2.5 border-t border-[var(--border)]">
-          <span class="side-head">STANCE</span>
-          <div class="stance-grid" role="group" aria-label="${r.name} combat stance">
-            ${SKILL_STANCES.map(s => {
-              const act = r.stance === s.id;
-              return `<button type="button" data-stance="${s.id}" ${isPreview || inSurg ? "disabled" : ""} aria-pressed="${act}" class="stance-card" style="--stance-color:${s.color}" title="${s.desc}">
-                <span class="stance-card-name">${s.name}</span>
-                <span class="stance-card-desc">${s.short || s.desc}</span>
-              </button>`;
-            }).join("")}
-          </div>
-        </div>
-
-        ${passives.length ? `
-          <div class="space-y-1.5 pt-2.5 border-t border-[var(--border)]">
-            <span class="side-head">PASSIVES</span>
-            <div class="space-y-1.5">
-              ${passives.map(p => `
-                <div class="passive-row" style="--passive-color:${p.color}">
-                  <span class="passive-name">${p.badge} ${p.name}</span>
-                  <span class="passive-desc">${p.desc}</span>
-                </div>
-              `).join("")}
-            </div>
-          </div>` : ""}
-      </section>
-
-      <!-- RIGHT: CONDITIONING DRILLS (OR SURGERY RECOVERY) -->
-      ${inSurg ? `
-        <section class="arcade-card p-3.5 space-y-1.5 text-xs" style="border-color:color-mix(in srgb, var(--cores) 55%, var(--border));">
-          <div class="flex items-center justify-between gap-2">
-            <span class="side-head text-cores">NEURAL SURGERY</span>
-            <span class="arcade-badge arcade-badge--cores tabular-nums">${r.crossBoardJob.daysLeft}d LEFT</span>
-          </div>
-          <p class="text-[var(--muted-foreground)] leading-relaxed">
-            Recovering on the Safehouse Bench (${CLASS_BOARDS[r.crossBoardJob.targetBoard].name}). Training resumes once complete.
-          </p>
-        </section>` : `
-        <section class="arcade-card p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="side-head">TRAINING</span>
-              ${trainBonusPct > 0 ? `<span class="arcade-badge arcade-badge--success tabular-nums">+${trainBonusPct}% BONUS</span>` : ""}
-              ${hasFreeToday ? `<span class="arcade-badge arcade-badge--warning">★ FREE DAILY</span>` : ""}
-            </div>
-            <span class="font-mono font-bold tabular-nums" style="color:${enCol}">ENERGY ${Math.round(r.energy)} / ${r.maxEnergy}</span>
-          </div>
-          <div class="arcade-meter">
-            <div class="arcade-meter-fill" style="width:${enPct}%;--meter-color:${enCol};"></div>
-          </div>
-          <div class="space-y-2 pt-0.5">
-            ${allDrills.map(d => {
-              const hasEn = r.energy >= d.energyCost;
-              const hasNy = game.nuyen >= d.nuyenCost;
-              const ok = !isPreview && (hasFreeToday || (hasEn && hasNy));
-              const gains = previewDrillGains(d, drillMult);
-              const costHtml = hasFreeToday
-                ? `<span class="arcade-badge arcade-badge--warning shrink-0">★ FREE</span>`
-                : `<span class="drill-cost tabular-nums ${ok || isPreview ? "" : "is-short"}">${d.energyCost} EN · ¥${d.nuyenCost}</span>`;
-              return `<button type="button" data-drill="${d.id}" ${ok ? "" : "disabled"} class="drill-btn" style="--drill-color:${d.color}">
-                <div class="min-w-0">
-                  <div class="drill-title">${d.name}</div>
-                  <div class="flex flex-wrap items-center gap-1 mt-1">
-                    ${gains.map(g => `<span class="drill-gain-pill tabular-nums">${g}</span>`).join("")}
-                  </div>
-                </div>
-                ${costHtml}
-              </button>`;
-            }).join("")}
-          </div>
-        </section>`}
-    </div>
+      </section>`}
   `;
 
   if (isPreview) return;
@@ -382,18 +445,6 @@ function renderRunnerOverviewLayer() {
     const gained = d.apply(r, drillMult);
     showToast(`${r.name.toUpperCase()} · ${gained}`, d.color);
     refreshAllUi();
-  }));
-  const upBtn = el.querySelector("[data-upskill]");
-  if (upBtn) upBtn.addEventListener("click", () => {
-    if (r.crossBoardJob) return;
-    const cost = 35 * r.skillRank; if (r.shards < cost) return;
-    r.shards -= cost; r.skillRank++;
-    showToast(`${r.name.toUpperCase()}: ${r.signature} → RANK ${r.skillRank}`, r.accent);
-    refreshAllUi();
-  });
-  el.querySelectorAll("[data-stance]").forEach(btn => btn.addEventListener("click", () => {
-    r.stance = btn.dataset.stance;
-    renderRunnerOverviewLayer();
   }));
 }
 

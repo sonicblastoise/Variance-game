@@ -175,7 +175,7 @@ function advanceDay() {
 function returnToHub() {
   const hadRun = !!game.gigRun;
   game.mode = "management"; game.gigRun = null;
-  game.enemies = []; game.projectiles = []; game.popups = [];
+  game.enemies = []; game.projectiles = []; game.popups = []; game.waveFrenzyStacks = 0;
   for (const r of activeRunners()) if (r.hp <= 0) r.hp = Math.max(1, Math.round(r.maxHp * 0.30));
   if (hadRun) advanceDay();
   closeModalDialog("debrief-modal");
