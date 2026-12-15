@@ -1006,45 +1006,249 @@ dialog.arcade-dialog[open]::backdrop {
 }
 
 /* ==========================================================================
-   SQUAD & GEAR — ROSTER CARDS, LOADOUT SLOTS, RARITY ARMORY CARDS
+   SQUAD MANAGEMENT — ROSTER DOCK, CONSOLIDATED DOSSIER & ARMORY VAULT
    ========================================================================== */
 
-.roster-card {
+.squad-layout {
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 1024px) {
+  .squad-layout {
+    overflow: hidden;
+  }
+}
+
+.squad-roster-dock {
+  padding: 0.65rem 0.9rem;
+  background: var(--card);
+  border-bottom: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.squad-roster-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 1120px) {
+  .squad-roster-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.roster-tile {
   position: relative;
-  padding: 0.7rem 0.8rem 0.7rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.55rem 0.65rem 0.55rem 0.72rem;
   border-radius: 10px;
   background: var(--background);
   border: 1.5px solid var(--border);
   border-left: 4px solid var(--runner-accent, var(--border-strong));
-  cursor: pointer;
-  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease, transform 110ms ease;
+  min-inline-size: 0;
 }
 
-.roster-card:hover {
+.roster-tile:hover {
   border-color: color-mix(in srgb, var(--runner-accent, var(--primary)) 75%, var(--border));
   background: color-mix(in srgb, var(--runner-accent, var(--primary)) 6%, var(--content));
 }
 
-.roster-card.is-selected {
-  background: color-mix(in srgb, var(--runner-accent, var(--primary)) 10%, var(--content));
+.roster-tile.is-selected {
+  background: color-mix(in srgb, var(--runner-accent, var(--primary)) 12%, var(--content));
   border-color: var(--runner-accent, var(--primary));
   box-shadow: inset 0 1px 0 var(--surface-highlight), 0 3px 0 var(--shadow-hard);
 }
 
-.roster-slot-num {
-  width: 20px;
-  height: 20px;
+.roster-tile-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.roster-tile-select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
   border-radius: 6px;
+}
+
+.roster-tile--empty {
+  border-style: dashed;
+  border-left-width: 1.5px;
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--background) 65%, transparent);
+  justify-content: center;
+  align-items: flex-start;
+  color: var(--muted-foreground);
+  gap: 0.25rem;
+}
+
+.roster-slot-num {
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   background: color-mix(in srgb, var(--runner-accent, var(--primary)) 18%, var(--content));
-  color: color-mix(in srgb, var(--runner-accent, var(--primary)) 80%, var(--foreground));
+  color: color-mix(in srgb, var(--runner-accent, var(--primary)) 82%, var(--foreground));
   border: 1px solid color-mix(in srgb, var(--runner-accent, var(--primary)) 45%, var(--border));
   flex-shrink: 0;
+}
+
+.loadout-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.loadout-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+}
+
+.loadout-pip.is-filled {
+  background: var(--pip-color, var(--rar-common));
+  border-color: color-mix(in srgb, var(--pip-color, var(--rar-common)) 70%, var(--foreground));
+}
+
+.loadout-pip.is-degraded {
+  box-shadow: 0 0 0 1.5px var(--error);
+}
+
+.bench-strip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+}
+
+.bench-strip-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.bench-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.24rem 0.3rem 0.24rem 0.55rem;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1.5px solid var(--border);
+  border-left: 3px solid var(--runner-accent, var(--border-strong));
+  transition: border-color 130ms ease, background-color 130ms ease;
+}
+
+.bench-pill.is-selected {
+  border-color: var(--runner-accent, var(--primary));
+  background: color-mix(in srgb, var(--runner-accent, var(--primary)) 10%, var(--content));
+}
+
+.bench-pill-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: transparent;
+  border: 0;
+  padding: 0.1rem 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.bench-pill-select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Main 2-Column Split Workspace */
+.squad-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+@media (min-width: 1024px) {
+  .squad-workspace {
+    display: grid;
+    grid-template-columns: minmax(360px, 5fr) minmax(0, 7fr);
+    min-block-size: 0;
+    overflow: hidden;
+  }
+}
+
+.squad-dossier-col {
+  padding: 0.85rem 0.95rem;
+  background: var(--card);
+  border-bottom: 1.5px solid var(--border);
+  min-inline-size: 0;
+}
+
+@media (min-width: 1024px) {
+  .squad-dossier-col {
+    border-bottom: 0;
+    border-right: 1.5px solid var(--border);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
+}
+
+.squad-armory-col {
+  padding: 0.85rem 0.95rem;
+  background: var(--background);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-inline-size: 0;
+}
+
+@media (min-width: 1024px) {
+  .squad-armory-col {
+    min-block-size: 0;
+    overflow: hidden;
+  }
+}
+
+.dossier-hero {
+  padding: 0.75rem 0.85rem;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--runner-accent, var(--primary)) 7%, var(--content));
+  border: 1.5px solid color-mix(in srgb, var(--runner-accent, var(--primary)) 45%, var(--border));
+  border-left: 4px solid var(--runner-accent, var(--primary));
+  box-shadow: inset 0 1px 0 var(--surface-highlight);
 }
 
 .stat-chip-row {
@@ -1080,12 +1284,26 @@ dialog.arcade-dialog[open]::backdrop {
   color: var(--foreground);
 }
 
+.stat-diff {
+  font-size: 0.64rem;
+  font-weight: 700;
+  margin-inline-start: 0.1rem;
+}
+
+.stat-diff--up {
+  color: var(--success);
+}
+
+.stat-diff--down {
+  color: var(--error);
+}
+
 /* Equipped Loadout Slot Card */
 .gear-slot-card {
   position: relative;
-  padding: 0.68rem 0.78rem;
+  padding: 0.65rem 0.75rem;
   border-radius: 10px;
-  background: var(--card);
+  background: var(--background);
   border: 1.5px solid color-mix(in srgb, var(--item-color, var(--border)) 48%, var(--border));
   border-left: 4px solid var(--item-color, var(--border-strong));
   box-shadow: inset 0 1px 0 var(--surface-highlight), 0 2px 0 var(--shadow-hard);
@@ -1098,7 +1316,7 @@ dialog.arcade-dialog[open]::backdrop {
 .gear-slot-card.is-degraded {
   border-color: color-mix(in srgb, var(--error) 65%, var(--border));
   border-left-color: var(--error);
-  background: color-mix(in srgb, var(--error) 7%, var(--card));
+  background: color-mix(in srgb, var(--error) 7%, var(--background));
 }
 
 .gear-slot-icon {
@@ -1114,10 +1332,107 @@ dialog.arcade-dialog[open]::backdrop {
   flex-shrink: 0;
 }
 
+/* Armory Toolbar & Responsive Grid */
+.armory-toolbar {
+  padding: 0.65rem 0.75rem;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.armory-checkbox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-block-size: 28px;
+  padding: 0.22rem 0.58rem;
+  border-radius: 7px;
+  background: var(--background);
+  border: 1.5px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: border-color 130ms ease, color 130ms ease;
+}
+
+.armory-checkbox-pill:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.armory-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-block-size: 28px;
+  padding: 0.22rem 0.62rem;
+  border-radius: 7px;
+  border: 1.5px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 130ms ease, background-color 130ms ease, color 130ms ease;
+}
+
+.armory-toggle-btn:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.armory-toggle-btn.is-active {
+  background: color-mix(in srgb, var(--primary) 16%, var(--content));
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.armory-sort-select {
+  min-block-size: 28px;
+  padding: 0.2rem 0.5rem;
+  border-radius: 7px;
+  background: var(--background);
+  border: 1.5px solid var(--border);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.armory-sort-select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.armory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 0.65rem;
+  align-content: start;
+}
+
+@media (min-width: 1024px) {
+  .armory-grid {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    padding-inline-end: 0.25rem;
+  }
+}
+
 /* Inventory Vault Gear Card */
 .gear-card {
   position: relative;
-  padding: 0.75rem 0.85rem;
+  padding: 0.72rem 0.82rem;
   border-radius: 11px;
   background: var(--card);
   border: 1.5px solid color-mix(in srgb, var(--item-color, var(--border)) 46%, var(--border));
@@ -1126,7 +1441,7 @@ dialog.arcade-dialog[open]::backdrop {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 0.6rem;
   transition: transform 120ms ease, border-color 140ms ease, box-shadow 120ms ease;
 }
 
@@ -1176,10 +1491,10 @@ dialog.arcade-dialog[open]::backdrop {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.22rem;
+  gap: 0.22rem;
+  padding: 0.2rem;
   border-radius: 9px;
-  background: var(--card);
+  background: var(--background);
   border: 1.5px solid var(--border);
 }
 
@@ -1187,13 +1502,14 @@ dialog.arcade-dialog[open]::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.34rem 0.68rem;
+  min-block-size: 28px;
+  padding: 0.28rem 0.62rem;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted-foreground);
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -1236,20 +1552,10 @@ dialog.arcade-dialog[open]::backdrop {
 
 /* Compact Action Button for Loadout / Gear Cards */
 .arcade-btn-sm {
-  padding: 0.28rem 0.58rem;
+  min-block-size: 26px;
+  padding: 0.24rem 0.56rem;
   font-size: 0.7rem;
   border-radius: 7px;
-}
-
-.bench-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.7rem;
-  border-radius: 8px;
-  background: var(--background);
-  border: 1.5px solid var(--border);
 }
 
 /* ==========================================================================

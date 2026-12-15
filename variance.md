@@ -108,11 +108,17 @@ The project began as a **Rust + Bevy 0.15.3 isometric 3D turn-based tactical gri
   - **Fixer Gigs & Combat HUD**: Rebuilt Static/Dynamic/1,000-Wave Takedown mission cards with pre-deploy degraded-gear warnings; upgraded Combat HUD with a live wave progress bar, `.haul-pill` badges, glossy HP/Charge squad dock with degraded-gear warnings, crisp 3-range-band floor pill lanes, and color-coded enemy status effect pills (`STUN`, `SLOW`, `JAM`, `EXP`, `BLEED`, `SHRED`).
 - **HiDPI / Retina Canvas Fix**: Updated all 3 canvas renderers (`hub-canvas.js`, `board-canvas.js`, `combat-canvas.js`) to size from their parent wrapper (clamped `<= 4096px`, `dpr <= 2`) with CSS `width: 100%; height: 100%`, eliminating Retina infinite canvas expansion crashes.
 
+### Phase 8.5 (Current State) — Consolidated Squad Management Screen Redesign & Economy Alignment
+- **Top 5-Slot Active Squad Formation Dock & Inspectable Bench**: Replaced the tall vertical squad list with a full-width 5-slot formation strip (`squad-roster-strip`) showing HP bars, mini 3-slot gear rarity/degradation pips, personal wallets, and an inline `Recruit` shortcut on open slots; benched runners appear in a compact strip and can be selected directly to inspect/manage gear.
+- **Consolidated Runner Command Dossier**: Combined runner identity, Energy readiness, `License Board →` and `Training Drills →` quick-jumps, Equipped Loadout (adding `Unequip` alongside `+1` upgrade, `Repair`, and `+Mod`), and inline **Signature Skill** (`Rank+`) + **3-way Combat Stance** tuning directly in the Squad Management screen.
+- **Enhanced Armory Vault**: Added `✓ Equippable` and `▲ Upgrades Only` quick filters, a 5-mode Sort selector (`Best Upgrade`, `Rating`, `Rarity`, `Tier`, `Newest`), and per-stat inline comparison diffs (`+`/`-`) against the selected runner's equipped slot item.
+- **Economy & Black-Box Alignment (`AGENTS.md` §4)**: Updated `loot.js` scrap threshold to Tier 1–4 → shared `元 Chips` and Tier 5+ → personal `DD Fragments`, and aligned header & Squad screen copy to `元 Chips`, `DD Fragments`, and `CP Certificates` while keeping saves backward-compatible.
+
 ---
 
 ## 4. Key Workspace & Prototype Files
 
 - **Agent Instructions & Roadmap**: `AGENTS.md`, `ROADMAP.md`, `README.md`, `variance.md`
-- **Active Web Game (Phase 8, Modularized & Zero-CDN)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
+- **Active Web Game (Phase 8.5, Modularized & Zero-CDN)**: `public/index.html`, `public/css/style.css`, `public/js/{data,systems,render,ui}/*.js`, `public/js/main.js`
 - **Firebase Hosting Config**: `firebase.json`, `.firebaserc`, `.firebaserc.example`
 

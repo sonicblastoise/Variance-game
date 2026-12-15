@@ -70,10 +70,10 @@ function itemPowerScore(it) {
   return Math.round(s.dmg * 4.5 + s.hp * 0.55 + s.armor * 6 + s.crit * 5.2 + s.haste * 4.8 + s.skill * 3.5 + (it.mod ? 45 : 0));
 }
 
-// Tier 1-3 scraps to shared Nuyen; Tier 4+ scraps to Data Shards (for selected Runner!)
+// Tier 1-4 scraps to shared Chips (Nuyen); Tier 5+ scraps to personal DD Fragments (for selected Runner)
 function itemScrapReward(it) {
   const base = RARITIES[it.rarityIdx].scrapBase * (1 + (it.waveTier - 1) * 0.22 + (it.level - 1) * 0.4);
-  if (it.waveTier >= 4) return { currency: "shards", amount: Math.max(14, Math.round(base * 0.55)) };
+  if (it.waveTier >= 5) return { currency: "shards", amount: Math.max(14, Math.round(base * 0.55)) };
   return { currency: "nuyen", amount: Math.max(15, Math.round(base * 1.15)) };
 }
 

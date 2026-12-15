@@ -70,10 +70,22 @@ document.getElementById("btn-salvage-junk").addEventListener("click", () => {
   }
   game.inventory = [];
   const parts = [];
-  if (ny > 0) parts.push(`+¥${ny}`);
-  if (sh > 0) parts.push(`+${sh} Shards (${sel.name})`);
+  if (ny > 0) parts.push(`+元${ny} Chips`);
+  if (sh > 0) parts.push(`+${sh} DD (${sel.name})`);
   showToast(`SCRAPPED ${cnt} ITEMS → ${parts.join(" & ")}`, "#ffbe2e"); refreshAllUi();
 });
 document.getElementById("chk-auto-salvage").addEventListener("change", e => { game.autoSalvageCommon = e.target.checked; });
+document.getElementById("btn-filter-licensed").addEventListener("click", () => {
+  game.armoryOnlyLicensed = !game.armoryOnlyLicensed;
+  renderInventoryTab();
+});
+document.getElementById("btn-filter-upgrades").addEventListener("click", () => {
+  game.armoryOnlyUpgrades = !game.armoryOnlyUpgrades;
+  renderInventoryTab();
+});
+document.getElementById("sel-armory-sort").addEventListener("change", e => {
+  game.armorySort = e.target.value;
+  renderInventoryTab();
+});
 
 window.addEventListener("themechange", () => { drawHubScene(performance.now()); drawSkillBoard(); });
