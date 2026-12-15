@@ -12,7 +12,7 @@ Living checklist of upcoming work and open decisions. Pick one item per conversa
   - [x] **0. Day-1 Character Creation → Starting Home Base flow (`#charcreate-modal` → `#homebase-modal`)**
   - [x] **1. Sprawl Management (`mpanel-district`: flavor-only Plot, hover discovered-synergy preview, Plot/Discoveries only, runner-free global header/nav)**
   - [x] **2. Squad Management Overview (`#squad-overview-layer`: Roster + Recruitment panes with flat `DMG` instead of `DPS` → owned Runner & read-only applicant inspection)**
-  - [x] **2a. Runner — Skills & Training (`#rpanel-overview` & `#rpanel-training`: 5-cell flat `DAMAGE` stat strip without `DPS`, dedicated `SKILLS` tab with inline stances & passives, and dedicated `TRAINING` tab showing only unlocked training drills)**
+  - [x] **2a. Runner — Skills & Training (`#rpanel-overview` & `#rpanel-training`: 5-cell flat `DAMAGE` stat strip without `DPS`, hover totals-only modifier tooltips, click-to-open `#stat-math-modal` transparent calculation layer, dedicated `SKILLS` tab with inline stances & passives, and dedicated `TRAINING` tab showing only unlocked training drills)**
   - [ ] **2b. Runner — License Board (`#rpanel-licenses`)**
   - [ ] **2c. Runner — Gear & Armory (`#rpanel-gear`)**
   - [ ] **3. Fixer Gigs (`mpanel-gigs`)**

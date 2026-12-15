@@ -1896,14 +1896,42 @@ dialog.arcade-dialog[open]::backdrop {
 }
 
 .runner-stat-cell {
+  width: 100%;
+  text-align: left;
   padding: 0.52rem 0.7rem;
   border-radius: 10px;
   background: var(--card);
   border: 1.5px solid var(--border);
   box-shadow: inset 0 1px 0 var(--surface-highlight), 0 2px 0 var(--shadow-hard);
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 0.14rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .runner-stat-cell {
+    transition: border-color 130ms ease, background-color 130ms ease, transform 100ms ease, box-shadow 100ms ease;
+  }
+}
+
+@media (hover: hover) {
+  .runner-stat-cell:hover {
+    border-color: color-mix(in srgb, var(--primary) 65%, var(--border));
+    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 var(--surface-highlight), 0 3px 0 var(--shadow-hard);
+  }
+}
+
+.runner-stat-cell:active {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 var(--shadow-hard);
+}
+
+.runner-stat-cell:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .runner-stat-k {
@@ -1927,6 +1955,238 @@ dialog.arcade-dialog[open]::backdrop {
   font-size: 0.66rem;
   font-weight: 700;
   color: var(--success);
+}
+
+.stat-pwr-trigger {
+  padding: 0.14rem 0.48rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .stat-pwr-trigger:hover {
+    color: var(--foreground);
+    border-color: color-mix(in srgb, var(--primary) 60%, var(--border));
+  }
+}
+
+.stat-pwr-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Floating Totals-Only Stat Hover Tooltip */
+.stat-hover-tip {
+  position: fixed;
+  z-index: 60;
+  min-width: 11.5rem;
+  max-width: 15rem;
+  padding: 0.52rem 0.68rem;
+  border-radius: 9px;
+  background: var(--card-elevated);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 8px 22px -6px var(--shadow-soft), 0 2px 0 var(--shadow-hard);
+  font-size: 0.73rem;
+}
+
+.stat-tip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.32rem;
+  margin-bottom: 0.32rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.stat-tip-title {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+
+.stat-tip-total {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--foreground);
+}
+
+.stat-tip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.stat-tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.stat-tip-k {
+  color: var(--muted-foreground);
+  font-size: 0.71rem;
+}
+
+.stat-tip-v {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.stat-tip-foot {
+  margin-top: 0.36rem;
+  padding-top: 0.28rem;
+  border-top: 1px dashed var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+/* Transparent Stat Math Modal */
+.stat-math-final {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 800;
+  padding: 0.12rem 0.5rem;
+  border-radius: 7px;
+  background: var(--content);
+  border: 1.5px solid var(--border-strong);
+  color: var(--foreground);
+}
+
+.stat-math-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.stat-math-tab {
+  padding: 0.28rem 0.56rem;
+  border-radius: 7px;
+  border: 1.5px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.stat-math-tab.is-active {
+  color: var(--foreground);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, var(--content));
+}
+
+.stat-math-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.stat-math-formula {
+  padding: 0.55rem 0.72rem;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.stat-math-formula-k {
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+}
+
+.stat-math-formula code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--foreground);
+  word-break: break-word;
+}
+
+.stat-math-scroll {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.stat-math-section {
+  border-radius: 9px;
+  background: var(--content);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.stat-math-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.65rem;
+  background: color-mix(in srgb, var(--background) 55%, var(--content));
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+
+.stat-math-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-math-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.36rem 0.65rem;
+  font-size: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.stat-math-row:first-child {
+  border-top: none;
+}
+
+.stat-math-tag {
+  flex-shrink: 0;
+  padding: 0.08rem 0.36rem;
+  border-radius: 4px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+
+.stat-math-empty {
+  padding: 0.42rem 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--muted-foreground);
 }
 
 .drill-btn {

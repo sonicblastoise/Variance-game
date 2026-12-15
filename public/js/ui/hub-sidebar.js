@@ -188,24 +188,178 @@ function previewDrillGains(drill, mult) {
   return String(raw || "").split(/,\s*/).filter(Boolean);
 }
 
+const STAT_MATH_TABS = [
+  { key: "hp",    label: "HP" },
+  { key: "dmg",   label: "DAMAGE" },
+  { key: "armor", label: "ARMOR" },
+  { key: "crit",  label: "CRIT" },
+  { key: "speed", label: "SPEED" },
+  { key: "skill", label: "SKILL PWR" },
+];
+
+let _statTipHideTimer = null;
+let _statTipBound = false;
+
+function hideStatHoverTip() {
+  clearTimeout(_statTipHideTimer);
+  const tip = document.getElementById("stat-hover-tip");
+  if (tip) tip.classList.add("hidden");
+}
+
+function scheduleHideStatHoverTip() {
+  clearTimeout(_statTipHideTimer);
+  _statTipHideTimer = setTimeout(hideStatHoverTip, 90);
+}
+
+function ensureStatTipGlobalListeners() {
+  if (_statTipBound) return;
+  _statTipBound = true;
+  const tip = document.getElementById("stat-hover-tip");
+  if (tip) {
+    tip.addEventListener("mouseenter", () => clearTimeout(_statTipHideTimer));
+    tip.addEventListener("mouseleave", scheduleHideStatHoverTip);
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") hideStatHoverTip();
+  });
+}
+
+function showStatHoverTip(triggerEl, r, statKey, bm) {
+  ensureStatTipGlobalListeners();
+  clearTimeout(_statTipHideTimer);
+  const tip = document.getElementById("stat-hover-tip");
+  if (!tip || !r) return;
+  const bd = computeRunnerStatBreakdown(r, statKey, bm);
+  tip.innerHTML = `
+    <div class="stat-tip-head">
+      <span class="stat-tip-title">${bd.name}</span>
+      <span class="stat-tip-total tabular-nums">${bd.finalText}</span>
+    </div>
+    <div class="stat-tip-rows">
+      ${bd.hoverRows.map(row => `
+        <div class="stat-tip-row">
+          <span class="stat-tip-k">${row.label}</span>
+          <span class="stat-tip-v tabular-nums">${row.value}</span>
+        </div>
+      `).join("")}
+    </div>
+    <div class="stat-tip-foot">Click for full math</div>
+  `;
+  tip.classList.remove("hidden");
+
+  // Position anchored below trigger (flip above if insufficient space below), clamped to viewport
+  const tr = triggerEl.getBoundingClientRect();
+  const tw = tip.offsetWidth || 190;
+  const th = tip.offsetHeight || 100;
+  const pad = 8;
+  const showBelow = tr.bottom + pad + th <= window.innerHeight - pad;
+  const top = showBelow ? tr.bottom + 6 : Math.max(pad, tr.top - th - 6);
+  const left = Math.max(pad, Math.min(tr.left + tr.width / 2 - tw / 2, window.innerWidth - tw - pad));
+  tip.style.top = `${Math.round(top)}px`;
+  tip.style.left = `${Math.round(left)}px`;
+}
+
+function openStatMathModal(r, statKey, bm) {
+  hideStatHoverTip();
+  if (!r) return;
+  const mods = bm || computeTotalMods();
+  const bd = computeRunnerStatBreakdown(r, statKey, mods);
+  const modal = document.getElementById("stat-math-modal");
+  const body = document.getElementById("stat-math-body");
+  if (!modal || !body) return;
+  modal.style.setProperty("--dialog-accent", r.accent || "var(--primary)");
+
+  body.innerHTML = `
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="dialog-kicker">${r.name.toUpperCase()} · TRANSPARENT CALCULATION</div>
+        <h1 id="stat-math-title" class="dialog-title text-lg flex items-center gap-2">
+          <span>${bd.name}</span>
+          <span class="stat-math-final tabular-nums">${bd.finalText}</span>
+        </h1>
+      </div>
+      <button type="button" id="btn-stat-math-close" class="arcade-btn arcade-btn-sm shrink-0" aria-label="Close breakdown">✕</button>
+    </div>
+
+    <div class="stat-math-tabs" role="tablist" aria-label="Inspect stat calculation">
+      ${STAT_MATH_TABS.map(t => `
+        <button type="button" data-math-tab="${t.key}" role="tab" aria-selected="${t.key === bd.key}" class="stat-math-tab ${t.key === bd.key ? "is-active" : ""}">${t.label}</button>
+      `).join("")}
+    </div>
+
+    <div class="stat-math-formula tabular-nums">
+      <span class="stat-math-formula-k">FORMULA</span>
+      <code>${bd.formula}</code>
+    </div>
+
+    <div class="stat-math-scroll space-y-2.5">
+      ${bd.sections.map(sec => `
+        <div class="stat-math-section">
+          <div class="stat-math-sec-head">
+            <span>${sec.title}</span>
+            <span class="tabular-nums font-bold text-[var(--foreground)]">${sec.subtotal}</span>
+          </div>
+          ${sec.items.length ? `
+            <div class="stat-math-list">
+              ${sec.items.map(it => `
+                <div class="stat-math-row">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="stat-math-tag">${it.group}</span>
+                    <span class="truncate">${it.label}</span>
+                  </div>
+                  <span class="font-mono font-bold tabular-nums shrink-0">${it.valueText}</span>
+                </div>
+              `).join("")}
+            </div>` : `
+            <div class="stat-math-empty">None active</div>`}
+        </div>
+      `).join("")}
+
+      ${bd.notes.length ? `
+        <div class="space-y-1 pt-1">
+          ${bd.notes.map(n => `<div class="text-xs font-mono text-[var(--muted-foreground)]">▸ ${n}</div>`).join("")}
+        </div>` : ""}
+    </div>
+  `;
+
+  body.querySelector("#btn-stat-math-close").addEventListener("click", () => closeModalDialog("stat-math-modal"));
+  body.querySelectorAll("[data-math-tab]").forEach(btn => btn.addEventListener("click", () => {
+    openStatMathModal(r, btn.dataset.mathTab, mods);
+  }));
+
+  openModalDialog("stat-math-modal");
+}
+
+function wireRunnerStatInspectors(container, r, bm) {
+  if (!container || !r) return;
+  container.querySelectorAll("[data-stat-inspect]").forEach(btn => {
+    const key = btn.dataset.statInspect;
+    btn.addEventListener("mouseenter", () => showStatHoverTip(btn, r, key, bm));
+    btn.addEventListener("mouseleave", scheduleHideStatHoverTip);
+    btn.addEventListener("focus", () => showStatHoverTip(btn, r, key, bm));
+    btn.addEventListener("blur", scheduleHideStatHoverTip);
+    btn.addEventListener("click", () => openStatMathModal(r, key, bm));
+  });
+}
+
 function renderRunnerStatStripHtml(r, st) {
   const statCells = [
-    { label: "HP",     val: st.maxHp,                              train: r.trainHp > 0 ? `+${r.trainHp}` : "" },
-    { label: "DAMAGE", val: st.dmg,                                train: r.trainDmg > 0 ? `+${r.trainDmg}` : "" },
-    { label: "ARMOR",  val: st.armor,                              train: r.trainArmor > 0 ? `+${r.trainArmor}` : "" },
-    { label: "CRIT",   val: `${Math.round(st.critChance * 100)}%`, train: r.trainCrit > 0 ? `+${parseFloat((r.trainCrit * 100).toFixed(1))}%` : "" },
-    { label: "SPEED",  val: `${st.atkSpd.toFixed(2)}/s`,           train: r.trainSpd > 0 ? `+${parseFloat(r.trainSpd.toFixed(3))}` : "" },
+    { key: "hp",    label: "HP",     val: st.maxHp,                              train: r.trainHp > 0 ? `+${r.trainHp}` : "" },
+    { key: "dmg",   label: "DAMAGE", val: st.dmg,                                train: r.trainDmg > 0 ? `+${r.trainDmg}` : "" },
+    { key: "armor", label: "ARMOR",  val: st.armor,                              train: r.trainArmor > 0 ? `+${r.trainArmor}` : "" },
+    { key: "crit",  label: "CRIT",   val: `${Math.round(st.critChance * 100)}%`, train: r.trainCrit > 0 ? `+${parseFloat((r.trainCrit * 100).toFixed(1))}%` : "" },
+    { key: "speed", label: "SPEED",  val: `${st.atkSpd.toFixed(2)}/s`,           train: r.trainSpd > 0 ? `+${parseFloat(r.trainSpd.toFixed(3))}` : "" },
   ];
   return `
     <section class="runner-stat-grid" aria-label="Core stats">
       ${statCells.map(c => `
-        <div class="runner-stat-cell">
-          <div class="flex items-center justify-between gap-1">
+        <button type="button" data-stat-inspect="${c.key}" aria-describedby="stat-hover-tip" class="runner-stat-cell">
+          <div class="flex items-center justify-between gap-1 w-full">
             <span class="runner-stat-k">${c.label}</span>
-            ${c.train ? `<span class="runner-stat-train tabular-nums" title="Trained bonus">${c.train}</span>` : ""}
+            ${c.train ? `<span class="runner-stat-train tabular-nums">${c.train}</span>` : ""}
           </div>
           <div class="runner-stat-v tabular-nums">${c.val}</div>
-        </div>
+        </button>
       `).join("")}
     </section>`;
 }
@@ -253,6 +407,7 @@ function renderRunnerOverviewLayer() {
   if (game.mode !== "management" || game.mtab !== "squad" || game.squadView !== "runner" || game.runnerTab !== "overview") return;
   const r = managedRunner();
   if (!r) return;
+  hideStatHoverTip();
   const bm = computeTotalMods(), el = document.getElementById("runner-overview-content");
   const st = computeRunnerStats(r, bm);
   const isPreview = !!r.isPreview;
@@ -300,7 +455,7 @@ function renderRunnerOverviewLayer() {
           <span class="side-head">ACTIVE SKILL</span>
           <div class="flex items-center gap-1.5">
             ${st.uncommittedArcane ? `<span class="arcade-badge arcade-badge--warning" title="Commit to an element on the License Board to remove the -32% penalty">NO ELEMENT</span>` : ""}
-            <span class="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">${skillPwrPct}% PWR</span>
+            <button type="button" data-stat-inspect="skill" aria-describedby="stat-hover-tip" class="stat-pwr-trigger tabular-nums">${skillPwrPct}% PWR</button>
           </div>
         </div>
 
@@ -351,6 +506,8 @@ function renderRunnerOverviewLayer() {
     </section>
   `;
 
+  wireRunnerStatInspectors(el, r, bm);
+
   if (isPreview) return;
 
   const upBtn = el.querySelector("[data-upskill]");
@@ -371,6 +528,7 @@ function renderRunnerTrainingLayer() {
   if (game.mode !== "management" || game.mtab !== "squad" || game.squadView !== "runner" || game.runnerTab !== "training") return;
   const r = managedRunner();
   if (!r) return;
+  hideStatHoverTip();
   const bm = computeTotalMods(), el = document.getElementById("runner-training-content");
   const st = computeRunnerStats(r, bm);
   const drillMult = 1 + bm.trainBonus;
@@ -433,6 +591,8 @@ function renderRunnerTrainingLayer() {
         </div>
       </section>`}
   `;
+
+  wireRunnerStatInspectors(el, r, bm);
 
   if (isPreview) return;
 

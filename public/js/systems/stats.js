@@ -114,3 +114,310 @@ function computeRunnerDisplayDps(r, st) {
   const dotFactor = 1 + ((st.mods.bleedPct || 0) + (st.itemBleed || 0)) * 0.35;
   return Math.max(1, Math.round(st.dmg * st.atkSpd * critFactor * dblFactor * dotFactor));
 }
+
+function fmtSignedPct(v) {
+  const n = +(v * 100).toFixed(1);
+  return `${n >= 0 ? "+" : ""}${n}%`;
+}
+
+function fmtSignedNum(v, decimals = 0) {
+  const n = decimals > 0 ? parseFloat(v.toFixed(decimals)) : Math.round(v);
+  return `${n >= 0 ? "+" : ""}${n}`;
+}
+
+function collectHubModSources(key) {
+  const out = [];
+  if (game.homeBase && game.homeBase.bonus && typeof game.homeBase.bonus[key] === "number" && game.homeBase.bonus[key] !== 0) {
+    out.push({ group: "Sprawl", label: `${game.homeBase.name} (Home Base)`, value: game.homeBase.bonus[key] });
+  }
+  const activeSynIds = new Set();
+  for (let y = 0; y < HUB_ROWS; y++) {
+    for (let x = 0; x < HUB_COLS; x++) {
+      const cell = game.hubGrid[y][x];
+      if (!cell) continue;
+      const def = FACILITIES[cell.type];
+      const aMult = def.isScenery ? 1.0 : facilityAppealMult(x, y);
+      const sb = def.squadBonus(cell.level, aMult);
+      if (typeof sb[key] === "number" && sb[key] !== 0) {
+        const appealNote = aMult > 1.001 ? ` · ×${aMult.toFixed(2)} Appeal` : "";
+        out.push({ group: "Sprawl", label: `${def.name} Lv.${cell.level}${appealNote}`, value: sb[key] });
+      }
+      if (cell.megacorp && MEGACORP_BY_ID[cell.megacorp]) {
+        const mc = MEGACORP_BY_ID[cell.megacorp];
+        if (typeof mc.bonus[key] === "number" && mc.bonus[key] !== 0) {
+          out.push({ group: "Megacorp", label: mc.name, value: mc.bonus[key] });
+        }
+      }
+      for (const [nx, ny] of [[x + 1, y], [x, y + 1]]) {
+        if (nx >= HUB_COLS || ny >= HUB_ROWS) continue;
+        const other = game.hubGrid[ny][nx];
+        if (!other) continue;
+        for (const syn of HIDDEN_SYNERGIES) {
+          if ((cell.type === syn.a && other.type === syn.b) || (cell.type === syn.b && other.type === syn.a)) {
+            if (!activeSynIds.has(syn.id)) {
+              activeSynIds.add(syn.id);
+              if (typeof syn.bonus[key] === "number" && syn.bonus[key] !== 0) {
+                out.push({ group: "Synergy", label: syn.name, value: syn.bonus[key] });
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function collectBoardModSources(r, key) {
+  const out = [];
+  for (const id of r.unlockedNodes) {
+    const node = TILE_BY_ID[id];
+    if (!node || !node.effects) continue;
+    const v = node.effects[key];
+    if (typeof v === "number" && v !== 0 && !SQUAD_UTILITY_KEYS.has(key)) {
+      out.push({ group: "License Board", label: node.name, value: v });
+    }
+  }
+  return out;
+}
+
+function collectGearStatSources(r, statField, isPct = false) {
+  const out = [];
+  let total = 0;
+  for (const slot of ["weapon", "rig", "armor"]) {
+    const it = r.equip[slot];
+    if (!it || !it.stats) continue;
+    const raw = it.stats[statField] || 0;
+    if (raw === 0) continue;
+    const isDeg = r.degradedSlots.has(slot);
+    const degScale = isDeg ? (0.50 + 0.50 * (Math.max(0, it.durability) / 100)) : 1.0;
+    const val = isPct ? (raw * degScale) / 100 : Math.round(raw * degScale);
+    total += val;
+    const degNote = isDeg ? ` (${Math.round(degScale * 100)}% degraded)` : "";
+    out.push({ group: "Gear", label: `${it.name}${degNote}`, value: val });
+  }
+  return { total, items: out };
+}
+
+function computeRunnerStatBreakdown(r, statKey, bm) {
+  const mods = bm || computeTotalMods();
+  const st = computeRunnerStats(r, mods);
+  const rm = st.mods;
+
+  if (statKey === "hp") {
+    const gear = collectGearStatSources(r, "hp", false);
+    const flatSum = r.baseHp + r.trainHp + gear.total;
+    const pctSources = [...collectBoardModSources(r, "hpPct"), ...collectHubModSources("hpPct")];
+    const hoverRows = [{ label: "Base", value: `${r.baseHp}` }];
+    if (r.trainHp !== 0) hoverRows.push({ label: "Trained", value: fmtSignedNum(r.trainHp) });
+    if (gear.total !== 0) hoverRows.push({ label: "Gear", value: fmtSignedNum(gear.total) });
+    if (Math.abs(rm.hpPct) > 0.0001) hoverRows.push({ label: "Modifiers", value: fmtSignedPct(rm.hpPct) });
+
+    const flatItems = [{ group: "Base", label: `${r.role} Base HP`, valueText: `${r.baseHp}` }];
+    if (r.trainHp !== 0) flatItems.push({ group: "Training", label: "Conditioning Drills", valueText: fmtSignedNum(r.trainHp) });
+    for (const g of gear.items) flatItems.push({ group: g.group, label: g.label, valueText: fmtSignedNum(g.value) });
+
+    const multItems = pctSources.map(s => ({ group: s.group, label: s.label, valueText: fmtSignedPct(s.value) }));
+    const formula = Math.abs(rm.hpPct) > 0.0001
+      ? `round((${r.baseHp} + ${r.trainHp} + ${gear.total}) × (1 ${fmtSignedPct(rm.hpPct)})) = ${st.maxHp}`
+      : `${r.baseHp} + ${r.trainHp} + ${gear.total} = ${st.maxHp}`;
+
+    return {
+      key: "hp",
+      name: "MAX HP",
+      finalText: `${st.maxHp}`,
+      hoverRows,
+      formula,
+      sections: [
+        { title: "FLAT HP", subtotal: `${flatSum}`, items: flatItems },
+        { title: "HP MODIFIERS", subtotal: fmtSignedPct(rm.hpPct), items: multItems },
+      ],
+      notes: [],
+    };
+  }
+
+  if (statKey === "dmg") {
+    const gear = collectGearStatSources(r, "dmg", false);
+    const flatSum = r.baseDmg + r.trainDmg + gear.total;
+    const totalPct = rm.dmgPct + rm.energyDmgPct;
+    const pctSources = [
+      ...collectBoardModSources(r, "dmgPct"),
+      ...collectBoardModSources(r, "energyDmgPct").map(s => ({ ...s, label: `${s.label} (Energy)` })),
+      ...collectHubModSources("dmgPct"),
+    ];
+    const hoverRows = [{ label: "Base", value: `${r.baseDmg}` }];
+    if (r.trainDmg !== 0) hoverRows.push({ label: "Trained", value: fmtSignedNum(r.trainDmg) });
+    if (gear.total !== 0) hoverRows.push({ label: "Gear", value: fmtSignedNum(gear.total) });
+    if (Math.abs(totalPct) > 0.0001) hoverRows.push({ label: "Modifiers", value: fmtSignedPct(totalPct) });
+
+    const flatItems = [{ group: "Base", label: `${r.role} Base Damage`, valueText: `${r.baseDmg}` }];
+    if (r.trainDmg !== 0) flatItems.push({ group: "Training", label: "Conditioning Drills", valueText: fmtSignedNum(r.trainDmg) });
+    for (const g of gear.items) flatItems.push({ group: g.group, label: g.label, valueText: fmtSignedNum(g.value) });
+
+    const multItems = pctSources.map(s => ({ group: s.group, label: s.label, valueText: fmtSignedPct(s.value) }));
+    const formula = Math.abs(totalPct) > 0.0001
+      ? `round((${r.baseDmg} + ${r.trainDmg} + ${gear.total}) × (1 ${fmtSignedPct(totalPct)})) = ${st.dmg}`
+      : `${r.baseDmg} + ${r.trainDmg} + ${gear.total} = ${st.dmg}`;
+
+    return {
+      key: "dmg",
+      name: "DAMAGE",
+      finalText: `${st.dmg}`,
+      hoverRows,
+      formula,
+      sections: [
+        { title: "FLAT DAMAGE", subtotal: `${flatSum}`, items: flatItems },
+        { title: "DIRECT DAMAGE MODIFIERS", subtotal: fmtSignedPct(totalPct), items: multItems },
+      ],
+      notes: [],
+    };
+  }
+
+  if (statKey === "armor") {
+    const gear = collectGearStatSources(r, "armor", false);
+    const traitArm = (r.id === "kodiak" && runnerWeaponRange(r) === "melee") ? 4 : 0;
+    const modSources = [
+      ...(traitArm ? [{ group: "Trait", label: r.traitName || "Ironclad Frontline", value: traitArm }] : []),
+      ...collectBoardModSources(r, "flatArmor"),
+      ...collectHubModSources("flatArmor"),
+    ];
+    const totalModArm = rm.flatArmor + traitArm;
+    const hoverRows = [{ label: "Base", value: `${r.baseArmor}` }];
+    if (r.trainArmor !== 0) hoverRows.push({ label: "Trained", value: fmtSignedNum(r.trainArmor) });
+    if (gear.total !== 0) hoverRows.push({ label: "Gear", value: fmtSignedNum(gear.total) });
+    if (totalModArm !== 0) hoverRows.push({ label: "Modifiers", value: fmtSignedNum(totalModArm) });
+    if (st.dmgMit > 0) hoverRows.push({ label: "Mitigation", value: `-${Math.round(st.dmgMit * 100)}%` });
+
+    const flatItems = [{ group: "Base", label: `${r.role} Base Armor`, valueText: `${r.baseArmor}` }];
+    if (r.trainArmor !== 0) flatItems.push({ group: "Training", label: "Conditioning Drills", valueText: fmtSignedNum(r.trainArmor) });
+    for (const g of gear.items) flatItems.push({ group: g.group, label: g.label, valueText: fmtSignedNum(g.value) });
+
+    const modItems = modSources.map(s => ({ group: s.group, label: s.label, valueText: fmtSignedNum(s.value) }));
+    const formula = `${r.baseArmor} + ${r.trainArmor} + ${gear.total} + ${totalModArm} = ${st.armor}`;
+    const notes = st.dmgMit > 0 ? [`Damage Mitigation: -${Math.round(st.dmgMit * 100)}% incoming damage (cap 55%)`] : [];
+
+    return {
+      key: "armor",
+      name: "ARMOR",
+      finalText: `${st.armor}`,
+      hoverRows,
+      formula,
+      sections: [
+        { title: "BASE & GEAR ARMOR", subtotal: `${r.baseArmor + r.trainArmor + gear.total}`, items: flatItems },
+        { title: "ARMOR MODIFIERS", subtotal: fmtSignedNum(totalModArm), items: modItems },
+      ],
+      notes,
+    };
+  }
+
+  if (statKey === "crit") {
+    const gear = collectGearStatSources(r, "crit", true);
+    const modSources = [...collectBoardModSources(r, "critChance"), ...collectHubModSources("critChance")];
+    const rawSum = r.baseCrit + r.trainCrit + gear.total + rm.critChance;
+    const hoverRows = [{ label: "Base", value: `${+(r.baseCrit * 100).toFixed(1)}%` }];
+    if (r.trainCrit !== 0) hoverRows.push({ label: "Trained", value: fmtSignedPct(r.trainCrit) });
+    if (gear.total !== 0) hoverRows.push({ label: "Gear", value: fmtSignedPct(gear.total) });
+    if (Math.abs(rm.critChance) > 0.0001) hoverRows.push({ label: "Modifiers", value: fmtSignedPct(rm.critChance) });
+
+    const baseItems = [{ group: "Base", label: `${r.role} Base Crit`, valueText: `${+(r.baseCrit * 100).toFixed(1)}%` }];
+    if (r.trainCrit !== 0) baseItems.push({ group: "Training", label: "Conditioning Drills", valueText: fmtSignedPct(r.trainCrit) });
+    for (const g of gear.items) baseItems.push({ group: g.group, label: g.label, valueText: fmtSignedPct(g.value) });
+
+    const modItems = modSources.map(s => ({ group: s.group, label: s.label, valueText: fmtSignedPct(s.value) }));
+    const capNote = rawSum > 0.95 ? " (capped at 95%)" : "";
+    const formula = `min(95%, ${+(r.baseCrit * 100).toFixed(1)}% + ${+(r.trainCrit * 100).toFixed(1)}% + ${+(gear.total * 100).toFixed(1)}% + ${+(rm.critChance * 100).toFixed(1)}%) = ${Math.round(st.critChance * 100)}%${capNote}`;
+
+    return {
+      key: "crit",
+      name: "CRIT CHANCE",
+      finalText: `${Math.round(st.critChance * 100)}%`,
+      hoverRows,
+      formula,
+      sections: [
+        { title: "BASE & GEAR CRIT", subtotal: `${+((r.baseCrit + r.trainCrit + gear.total) * 100).toFixed(1)}%`, items: baseItems },
+        { title: "CRIT MODIFIERS", subtotal: fmtSignedPct(rm.critChance), items: modItems },
+      ],
+      notes: [`Crit Damage Multiplier: ${Math.round(st.critMult * 100)}% (base 165%)`],
+    };
+  }
+
+  if (statKey === "speed") {
+    const gear = collectGearStatSources(r, "haste", true);
+    const wep = r.equip.weapon;
+    const wepSub = (wep && wep.subtype && EQUIP_SUBTYPES[wep.subtype]) ? EQUIP_SUBTYPES[wep.subtype] : null;
+    const wepSpdBonus = wepSub ? (wepSub.spdBonus || 0) : 0;
+    const baseFlat = r.baseAtkSpd + r.trainSpd + wepSpdBonus;
+    const totalHaste = rm.hastePct + gear.total;
+    const hasteSources = [
+      ...gear.items,
+      ...collectBoardModSources(r, "hastePct"),
+      ...collectHubModSources("hastePct"),
+    ];
+
+    const hoverRows = [{ label: "Base", value: `${r.baseAtkSpd.toFixed(2)}/s` }];
+    if (wepSpdBonus !== 0) hoverRows.push({ label: "Weapon", value: `${fmtSignedNum(wepSpdBonus, 2)}/s` });
+    if (r.trainSpd !== 0) hoverRows.push({ label: "Trained", value: `${fmtSignedNum(r.trainSpd, 3)}/s` });
+    if (Math.abs(totalHaste) > 0.0001) hoverRows.push({ label: "Haste", value: fmtSignedPct(totalHaste) });
+
+    const flatItems = [{ group: "Base", label: `${r.role} Base Speed`, valueText: `${r.baseAtkSpd.toFixed(2)}/s` }];
+    if (wepSpdBonus !== 0) flatItems.push({ group: "Weapon", label: `${wepSub.label} Handling`, valueText: `${fmtSignedNum(wepSpdBonus, 2)}/s` });
+    if (r.trainSpd !== 0) flatItems.push({ group: "Training", label: "Conditioning Drills", valueText: `${fmtSignedNum(r.trainSpd, 3)}/s` });
+
+    const hasteItems = hasteSources.map(s => ({ group: s.group, label: s.label, valueText: fmtSignedPct(s.value) }));
+    const formula = Math.abs(totalHaste) > 0.0001
+      ? `(${parseFloat(baseFlat.toFixed(3))}/s) × (1 ${fmtSignedPct(totalHaste)}) = ${st.atkSpd.toFixed(2)}/s`
+      : `${parseFloat(baseFlat.toFixed(3))}/s = ${st.atkSpd.toFixed(2)}/s`;
+
+    return {
+      key: "speed",
+      name: "ATTACK SPEED",
+      finalText: `${st.atkSpd.toFixed(2)}/s`,
+      hoverRows,
+      formula,
+      sections: [
+        { title: "BASE ATTACK RATE", subtotal: `${parseFloat(baseFlat.toFixed(3))}/s`, items: flatItems },
+        { title: "HASTE MODIFIERS", subtotal: fmtSignedPct(totalHaste), items: hasteItems },
+      ],
+      notes: [],
+    };
+  }
+
+  // Default: "skill" (Skill Power Multiplier)
+  const gear = collectGearStatSources(r, "skill", true);
+  const traitSkill = (r.isFounder || r.id === "vesper") ? 0.10 : 0;
+  const rankBonus = (r.skillRank - 1) * 0.18;
+  const stanceBonus = r.stance === "overdrive" ? 0.30 : 0;
+  const usingArcane = runnerWeaponRange(r) === "arcane";
+  const elementPenalty = (usingArcane && !r.committedElement) ? 0.68 : 1.0;
+  const modSources = [
+    ...(rankBonus > 0 ? [{ group: "Skill", label: `Skill Rank ${r.skillRank}`, value: rankBonus }] : []),
+    ...(stanceBonus > 0 ? [{ group: "Stance", label: "Overdrive Stance", value: stanceBonus }] : []),
+    ...(traitSkill > 0 ? [{ group: "Trait", label: r.traitName || "Grid Founder", value: traitSkill }] : []),
+    ...gear.items,
+    ...collectBoardModSources(r, "skillPowerPct"),
+    ...collectHubModSources("skillPowerPct"),
+  ];
+  const totalBonus = rm.skillPowerPct + gear.total + traitSkill + rankBonus + stanceBonus;
+  const hoverRows = [{ label: "Base", value: "100%" }];
+  if (Math.abs(totalBonus) > 0.0001) hoverRows.push({ label: "Modifiers", value: fmtSignedPct(totalBonus) });
+  if (elementPenalty < 1) hoverRows.push({ label: "No Element", value: "×68%" });
+
+  const modItems = modSources.map(s => ({ group: s.group, label: s.label, valueText: fmtSignedPct(s.value) }));
+  const sumPct = Math.round((1 + totalBonus) * 100);
+  const formula = elementPenalty < 1
+    ? `(${sumPct}%) × 0.68 = ${Math.round(st.skillMult * 100)}%`
+    : `100% ${fmtSignedPct(totalBonus)} = ${Math.round(st.skillMult * 100)}%`;
+
+  return {
+    key: "skill",
+    name: "SKILL POWER",
+    finalText: `${Math.round(st.skillMult * 100)}%`,
+    hoverRows,
+    formula,
+    sections: [
+      { title: "SKILL POWER MODIFIERS", subtotal: fmtSignedPct(totalBonus), items: modItems },
+    ],
+    notes: elementPenalty < 1 ? ["Uncommitted Cyberdeck/Relic applies ×0.68 penalty until an Element is unlocked on the License Board."] : [],
+  };
+}
+

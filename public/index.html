@@ -159,6 +159,12 @@
     </div>
   </dialog>
 
+  <!-- TRANSPARENT STAT MATH BREAKDOWN MODAL -->
+  <dialog id="stat-math-modal" closedby="any" aria-labelledby="stat-math-title" class="arcade-dialog" style="--dialog-max: 35rem; --dialog-accent: var(--primary);">
+    <div class="dialog-stripe"></div>
+    <div id="stat-math-body" class="dialog-body space-y-3"></div>
+  </dialog>
+
   <!-- =======================================================================
        TOP HEADER BAR — CLEAN NEO-ARCADE COMMAND DECK
        ======================================================================= -->
@@ -250,8 +256,9 @@
     </div>
   </header>
 
-  <!-- GLOBAL FLOATING TOAST -->
+  <!-- GLOBAL FLOATING TOAST & STAT HOVER TOOLTIP -->
   <div id="global-toast" role="status" aria-live="polite" class="arcade-toast hidden"></div>
+  <div id="stat-hover-tip" role="tooltip" class="stat-hover-tip hidden"></div>
 
   <!-- =======================================================================
        MODE 1: MANAGEMENT LAYER (SPRAWL / SQUAD / FIXER GIGS)
