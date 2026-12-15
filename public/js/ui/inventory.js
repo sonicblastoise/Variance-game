@@ -320,7 +320,7 @@ function renderRunnerDetailHeader(r) {
     const lineupBtn = isActive
       ? (canBench
           ? `<button id="btn-detail-lineup" type="button" class="arcade-btn arcade-btn-sm">Move to Bench</button>`
-          : `<span class="arcade-badge arcade-badge--success">ACTIVE SQUAD</span>`)
+          : "")
       : `<button id="btn-detail-lineup" type="button" ${canDeploy ? "" : "disabled"} class="arcade-btn arcade-btn-sm ${canDeploy ? "arcade-btn-primary" : ""}">
           ${r.crossBoardJob ? `In Surgery (${r.crossBoardJob.daysLeft}d)` : canDeploy ? "Deploy to Squad" : "Bench (Squad Full)"}
         </button>`;

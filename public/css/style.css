@@ -1880,22 +1880,59 @@ dialog.arcade-dialog[open]::backdrop {
 }
 
 /* ==========================================================================
-   TRAINING & SKILLS — RUNNER MODULES, DRILL BUTTONS & STANCE CONTROLS
+   SKILLS & TRAINING — STAT STRIP, INLINE STANCE CARDS, PASSIVES & DRILLS
    ========================================================================== */
 
-.training-card {
-  padding: 0.95rem 1.05rem;
-  border-radius: 12px;
+.runner-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .runner-stat-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.runner-stat-cell {
+  padding: 0.52rem 0.7rem;
+  border-radius: 10px;
   background: var(--card);
-  border: 1.5px solid color-mix(in srgb, var(--runner-accent, var(--border)) 48%, var(--border));
-  border-left: 4px solid var(--runner-accent, var(--primary));
-  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 3px 0 var(--shadow-hard);
+  border: 1.5px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 2px 0 var(--shadow-hard);
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.runner-stat-k {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--muted-foreground);
+}
+
+.runner-stat-v {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+
+.runner-stat-train {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--success);
 }
 
 .drill-btn {
   width: 100%;
   text-align: left;
-  padding: 0.62rem 0.75rem;
+  padding: 0.58rem 0.75rem;
   border-radius: 9px;
   background: var(--content);
   border: 1.5px solid color-mix(in srgb, var(--drill-color, var(--border)) 48%, var(--border));
@@ -1903,25 +1940,38 @@ dialog.arcade-dialog[open]::backdrop {
   box-shadow: inset 0 1px 0 var(--surface-highlight), 0 2px 0 var(--shadow-hard);
   cursor: pointer;
   display: flex;
-  flex-direction: column;
-  gap: 0.28rem;
-  transition: transform 100ms ease, box-shadow 100ms ease, border-color 140ms ease, background-color 140ms ease;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.drill-btn:hover:not(:disabled) {
-  border-color: var(--drill-color, var(--primary));
-  background: color-mix(in srgb, var(--drill-color, var(--primary)) 10%, var(--content));
-  transform: translateY(-1.5px);
-  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 3.5px 0 var(--shadow-hard);
+@media (prefers-reduced-motion: no-preference) {
+  .drill-btn {
+    transition: transform 100ms ease, box-shadow 100ms ease, border-color 140ms ease, background-color 140ms ease;
+  }
+}
+
+@media (hover: hover) {
+  .drill-btn:hover:not(:disabled) {
+    border-color: var(--drill-color, var(--primary));
+    background: color-mix(in srgb, var(--drill-color, var(--primary)) 10%, var(--content));
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 var(--surface-highlight), 0 3px 0 var(--shadow-hard);
+  }
 }
 
 .drill-btn:active:not(:disabled) {
-  transform: translateY(1.5px);
+  transform: translateY(1px);
   box-shadow: 0 0 0 var(--shadow-hard);
 }
 
+.drill-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .drill-btn:disabled {
-  opacity: 0.46;
+  opacity: 0.48;
   cursor: not-allowed;
   box-shadow: none;
   border-left-color: var(--border);
@@ -1930,10 +1980,37 @@ dialog.arcade-dialog[open]::backdrop {
 
 .drill-title {
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
   color: color-mix(in srgb, var(--drill-color, var(--foreground)) var(--accent-mix), var(--foreground));
+}
+
+.drill-gain-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--drill-color, var(--primary)) 13%, var(--background));
+  border: 1px solid color-mix(in srgb, var(--drill-color, var(--primary)) 36%, var(--border));
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.drill-cost {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+.drill-cost.is-short {
+  color: var(--error);
 }
 
 .sig-icon {
@@ -1949,54 +2026,111 @@ dialog.arcade-dialog[open]::backdrop {
   flex-shrink: 0;
 }
 
-.stance-strip {
+.stance-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
-  padding: 0.22rem;
-  border-radius: 8px;
-  background: var(--background);
-  border: 1.5px solid var(--border);
+  gap: 0.45rem;
 }
 
-.stance-btn {
-  padding: 0.38rem 0.45rem;
-  border-radius: 6px;
-  border: 1.5px solid transparent;
-  background: transparent;
+@media (max-width: 460px) {
+  .stance-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stance-card {
+  min-block-size: 2.75rem;
+  padding: 0.48rem 0.55rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--background);
   color: var(--muted-foreground);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stance-card {
+    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+  }
+}
+
+@media (hover: hover) {
+  .stance-card:hover:not(:disabled) {
+    color: var(--foreground);
+    border-color: color-mix(in srgb, var(--stance-color, var(--primary)) 50%, var(--border));
+    background: color-mix(in srgb, var(--stance-color, var(--primary)) 8%, var(--background));
+  }
+}
+
+.stance-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.stance-card[aria-pressed="true"] {
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--stance-color, var(--primary)) 72%, var(--border));
+  background: color-mix(in srgb, var(--stance-color, var(--primary)) 15%, var(--content));
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 2px 0 var(--shadow-hard);
+}
+
+.stance-card:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.stance-card-name {
   font-family: var(--font-display);
-  font-size: 0.71rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-align: center;
-  cursor: pointer;
-  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+  color: inherit;
 }
 
-.stance-btn:hover {
-  color: var(--foreground);
-  background: color-mix(in srgb, var(--stance-color, var(--primary)) 10%, transparent);
-}
-
-.stance-btn.is-active {
+.stance-card[aria-pressed="true"] .stance-card-name {
   color: color-mix(in srgb, var(--stance-color, var(--primary)) var(--accent-mix), var(--foreground));
-  border-color: color-mix(in srgb, var(--stance-color, var(--primary)) 65%, var(--border));
-  background: color-mix(in srgb, var(--stance-color, var(--primary)) 16%, var(--content));
-  box-shadow: 0 1.5px 0 var(--shadow-hard);
 }
 
-.stance-effect-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.55rem;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--stance-color, var(--primary)) 10%, var(--background));
-  border: 1px solid color-mix(in srgb, var(--stance-color, var(--primary)) 35%, var(--border));
+.stance-card-desc {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
+  line-height: 1.28;
+  color: var(--muted-foreground);
+}
+
+.stance-card[aria-pressed="true"] .stance-card-desc {
   color: var(--foreground);
+}
+
+.passive-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.6rem;
+  padding: 0.38rem 0.58rem;
+  border-radius: 7px;
+  background: var(--content);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--passive-color, var(--primary));
+  font-size: 0.73rem;
+}
+
+.passive-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: color-mix(in srgb, var(--passive-color, var(--foreground)) var(--accent-mix), var(--foreground));
+}
+
+.passive-desc {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--muted-foreground);
 }
 
 /* ==========================================================================

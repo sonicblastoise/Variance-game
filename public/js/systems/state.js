@@ -165,7 +165,7 @@ function buildFounderRunner(draft) {
     isFounder: true,
     isUnique: true,
     traitName: "Grid Founder",
-    traitDesc: "Founder Runner (+10% Skill Power)",
+    traitDesc: "+10% Skill Power",
     accent: cls.accent,
     body: cls.body,
     defaultRangeClass: cls.range,

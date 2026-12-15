@@ -11,7 +11,10 @@ Living checklist of upcoming work and open decisions. Pick one item per conversa
 - [ ] **UX refinement pass (screen-by-screen declutter & readability)**:
   - [x] **0. Day-1 Character Creation → Starting Home Base flow (`#charcreate-modal` → `#homebase-modal`)**
   - [x] **1. Sprawl Management (`mpanel-district`: flavor-only Plot, hover discovered-synergy preview, Plot/Discoveries only, runner-free global header/nav)**
-  - [x] **2. Squad Management & Layered Runner Management (`mpanel-squad`: Roster + Recruitment overview → owned Runner & read-only applicant inspection across Skills & Training, License Board, and Gear & Armory)**
+  - [x] **2. Squad Management Overview (`#squad-overview-layer`: Roster + Recruitment panes → owned Runner & read-only applicant inspection)**
+  - [x] **2a. Runner — Skills & Training (`#rpanel-overview`: 6-cell stat strip with `+trained` deltas, flat side-by-side Active Skill / inline Stances / Passives + live-scaled Training Drills)**
+  - [ ] **2b. Runner — License Board (`#rpanel-licenses`)**
+  - [ ] **2c. Runner — Gear & Armory (`#rpanel-gear`)**
   - [ ] **3. Fixer Gigs (`mpanel-gigs`)**
   - [ ] **4. Active Combat HUD & Modals (`mode-combat` + `<dialog>` overlays)**
 - [ ] **Playtest & balance pass**: Play through Days 1–10 across all 4 starter Home Bases (`Neon Tavern`, `Ripperdoc Clinic`, `Synth-Gym`, `Neon Noodle Shop`) and tune Nuyen/Shard/Core curves, early Gig difficulty, and Repair costs.
