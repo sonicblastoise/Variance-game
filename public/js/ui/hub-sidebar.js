@@ -243,7 +243,6 @@ function showStatHoverTip(triggerEl, r, statKey, bm) {
         </div>
       `).join("")}
     </div>
-    <div class="stat-tip-foot">Click for full math</div>
   `;
   tip.classList.remove("hidden");
 
@@ -272,7 +271,7 @@ function openStatMathModal(r, statKey, bm) {
   body.innerHTML = `
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <div class="dialog-kicker">${r.name.toUpperCase()} · TRANSPARENT CALCULATION</div>
+        <div class="dialog-kicker">${r.name.toUpperCase()} · STAT BREAKDOWN</div>
         <h1 id="stat-math-title" class="dialog-title text-lg flex items-center gap-2">
           <span>${bd.name}</span>
           <span class="stat-math-final tabular-nums">${bd.finalText}</span>
@@ -281,15 +280,10 @@ function openStatMathModal(r, statKey, bm) {
       <button type="button" id="btn-stat-math-close" class="arcade-btn arcade-btn-sm shrink-0" aria-label="Close breakdown">✕</button>
     </div>
 
-    <div class="stat-math-tabs" role="tablist" aria-label="Inspect stat calculation">
+    <div class="stat-math-tabs" role="tablist" aria-label="Inspect stat breakdown">
       ${STAT_MATH_TABS.map(t => `
         <button type="button" data-math-tab="${t.key}" role="tab" aria-selected="${t.key === bd.key}" class="stat-math-tab ${t.key === bd.key ? "is-active" : ""}">${t.label}</button>
       `).join("")}
-    </div>
-
-    <div class="stat-math-formula tabular-nums">
-      <span class="stat-math-formula-k">FORMULA</span>
-      <code>${bd.formula}</code>
     </div>
 
     <div class="stat-math-scroll space-y-2.5">

@@ -2044,17 +2044,7 @@ dialog.arcade-dialog[open]::backdrop {
   color: var(--foreground);
 }
 
-.stat-tip-foot {
-  margin-top: 0.36rem;
-  padding-top: 0.28rem;
-  border-top: 1px dashed var(--border);
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  color: var(--muted-foreground);
-  text-align: center;
-}
-
-/* Transparent Stat Math Modal */
+/* Transparent Stat Breakdown Modal */
 .stat-math-final {
   font-family: var(--font-mono);
   font-size: 1rem;
@@ -2094,32 +2084,6 @@ dialog.arcade-dialog[open]::backdrop {
 .stat-math-tab:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-.stat-math-formula {
-  padding: 0.55rem 0.72rem;
-  border-radius: 8px;
-  background: var(--background);
-  border: 1.5px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 0.18rem;
-}
-
-.stat-math-formula-k {
-  font-family: var(--font-display);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--muted-foreground);
-}
-
-.stat-math-formula code {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--foreground);
-  word-break: break-word;
 }
 
 .stat-math-scroll {
