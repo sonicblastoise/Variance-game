@@ -8,7 +8,7 @@ Living checklist of upcoming work and open decisions. Pick one item per conversa
 
 ## Next Up (Gameplay & UX)
 
-- [ ] **UX refinement pass**: Follow-up ergonomics & flow polish after Phase 8 (Squad Management screen redesigned in Phase 8.5; next: align remaining tabs with `元 Chips` / `DD Fragments` / `CP` economy copy & black-box polish).
+- [ ] **UX refinement pass**: Follow-up ergonomics & flow polish after the Phase 8 Neo-Arcade Sprawl UI overhaul.
 - [ ] **Playtest & balance pass**: Play through Days 1–10 across all 4 starter Home Bases (`Neon Tavern`, `Ripperdoc Clinic`, `Synth-Gym`, `Neon Noodle Shop`) and tune Nuyen/Shard/Core curves, early Gig difficulty, and Repair costs.
 - [ ] **Save export / import**: Add JSON save string export/import buttons next to Save/Reset in `public/js/systems/persistence.js` so playtesters can back up or share runs.
 - [ ] **Mobile / narrow-viewport touch polish**: Follow up on the `< 1024px` split-panel layout fix with touch pinch-zoom / pan gestures on the Sprawl grid and 8×8 License Board at mobile widths.

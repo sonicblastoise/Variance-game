@@ -92,9 +92,6 @@ const game = {
   boardRunnerId: "vesper",
   selectedNodeId: "a_nr_breach",
   slotFilter: "all",
-  armoryOnlyLicensed: false,
-  armoryOnlyUpgrades: false,
-  armorySort: "upgrade",
   autoSalvageCommon: false,
 
   discoveredSynergies: new Set(),

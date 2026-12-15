@@ -153,19 +153,19 @@
 
     <!-- Right: Economy Wallets + Primary CTA + System Popover -->
     <div class="flex flex-wrap items-center gap-2">
-      <!-- Shared Squad 元 Chips Pool -->
-      <div class="wallet-chip wallet-chip--squad tabular-nums" title="Shared Squad 元 Chips — earned from Gigs &amp; Tier 1–4 gear scrap">
+      <!-- Shared Squad Nuyen Pool -->
+      <div class="wallet-chip wallet-chip--squad tabular-nums" title="Shared Squad Nuyen Pool — earned from Gigs & Tier 1–3 gear scrap">
         <span class="wallet-label hidden sm:inline">SQUAD</span>
-        <span class="font-bold text-nuyen">元<span id="cur-nuyen">240</span></span>
+        <span class="font-bold text-nuyen">¥<span id="cur-nuyen">240</span></span>
       </div>
 
-      <!-- Selected Runner Personal DD Fragments & Certificates (click jumps to License Boards) -->
-      <button id="cur-runner-wallet" type="button" class="wallet-chip wallet-chip--runner tabular-nums" title="Selected Runner's Personal DD Fragments &amp; Certificates (CP) — click to open License Board">
+      <!-- Selected Runner Personal Shards & Cores (click jumps to License Boards) -->
+      <button id="cur-runner-wallet" type="button" class="wallet-chip wallet-chip--runner tabular-nums" title="Selected Runner's Personal Data Shards & Black-ICE Cores — click to open License Board">
         <span id="cur-runner-dot" class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:#1cf2ff;"></span>
         <span id="cur-runner-name" class="font-display font-bold text-xs tracking-wide">Vesper</span>
         <span class="wallet-sep" aria-hidden="true"></span>
-        <span class="font-bold text-shards"><span id="cur-shards">65</span><span class="opacity-75 text-[0.68rem]">DD</span></span>
-        <span class="font-bold text-cores"><span id="cur-cores">0</span><span class="opacity-75 text-[0.68rem]">CP</span></span>
+        <span class="font-bold text-shards"><span id="cur-shards">65</span><span class="opacity-75 text-[0.68rem]">S</span></span>
+        <span class="font-bold text-cores"><span id="cur-cores">0</span><span class="opacity-75 text-[0.68rem]">C</span></span>
       </button>
 
       <!-- Management CTA -->
@@ -359,86 +359,52 @@
         </aside>
       </div>
 
-      <!-- TAB D: SQUAD MANAGEMENT — ROSTER DOCK, CONSOLIDATED RUNNER DOSSIER & ARMORY VAULT -->
-      <div id="mpanel-squad" class="hidden squad-layout">
-        <!-- Top Full-Width Active Squad & Bench Dock -->
-        <section class="squad-roster-dock shrink-0" aria-label="Squad Formation">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- TAB D: SQUAD (ACTIVE 5 + BENCH), LICENSE-GATED GEAR, DEGRADATION & MOD SPLICER -->
+      <div id="mpanel-squad" class="hidden h-full flex flex-col overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
+        <div class="lg:col-span-5 shrink-0 lg:h-full lg:overflow-y-auto p-3.5 border-b lg:border-b-0 lg:border-r border-[var(--border)] space-y-3.5 bg-[var(--card)]">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <h2 class="font-display text-xs font-bold tracking-wider text-[var(--foreground)]">ACTIVE SQUAD FORMATION</h2>
+              <span class="font-display text-xs font-bold tracking-wider text-[var(--foreground)]">ACTIVE SQUAD</span>
               <span id="squad-active-pill" class="arcade-badge tabular-nums">1 / 5</span>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-auto-equip-all" type="button" class="arcade-btn arcade-btn-sm">
-                <span>⚡ Auto-Equip Squad</span>
-              </button>
+            <button id="btn-auto-equip-all" type="button" class="arcade-btn arcade-btn-sm">
+              <span>⚡ Auto-Equip</span>
+            </button>
+          </div>
+          <div id="squad-slots-list" class="space-y-2"></div>
+          <div id="bench-slots-wrap" class="hidden space-y-2 pt-2 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between">
+              <span class="font-display text-xs font-bold tracking-wider text-[var(--muted-foreground)]">SAFEHOUSE BENCH</span>
+              <span class="font-mono text-[0.68rem] text-[var(--muted-foreground)]">Swap into Active Squad</span>
+            </div>
+            <div id="bench-slots-list" class="space-y-1.5"></div>
+          </div>
+          <div id="runner-gear-panel" class="arcade-well p-3 space-y-2.5"></div>
+        </div>
+
+        <div class="lg:col-span-7 shrink-0 lg:h-full flex flex-col lg:overflow-hidden p-3.5 bg-[var(--background)] gap-3">
+          <div class="shrink-0 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="slotfilter-strip" role="group" aria-label="Filter armory by gear slot">
+                <button type="button" data-slotfilter="all" class="slotfilter-btn">ALL <span data-slotcount="all" class="slotfilter-count">0</span></button>
+                <button type="button" data-slotfilter="weapon" class="slotfilter-btn">WEAPONS <span data-slotcount="weapon" class="slotfilter-count">0</span></button>
+                <button type="button" data-slotfilter="rig" class="slotfilter-btn">ACCESSORIES <span data-slotcount="rig" class="slotfilter-count">0</span></button>
+                <button type="button" data-slotfilter="armor" class="slotfilter-btn">ARMOR <span data-slotcount="armor" class="slotfilter-count">0</span></button>
+              </div>
+              <span id="inv-capacity-badge" class="arcade-badge tabular-nums" title="Armory vault capacity (items over 36 auto-scrap)">0 / 36</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label class="flex items-center gap-1.5 text-xs font-mono text-[var(--muted-foreground)] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]">
+                <input id="chk-auto-salvage" type="checkbox" />
+                <span>Auto-Scrap Common</span>
+              </label>
+              <button id="btn-salvage-junk" type="button" class="arcade-btn arcade-btn-sm text-warning">Scrap Unused</button>
             </div>
           </div>
 
-          <div id="squad-slots-list" class="squad-roster-strip"></div>
-
-          <div id="bench-slots-wrap" class="hidden bench-strip-wrap">
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-display text-[0.68rem] font-bold tracking-wider text-[var(--muted-foreground)]">SAFEHOUSE BENCH</span>
-            </div>
-            <div id="bench-slots-list" class="bench-strip-list"></div>
-          </div>
-        </section>
-
-        <!-- Main 2-Column Workspace: Selected Runner Dossier (Left) + Armory Vault (Right) -->
-        <div class="squad-workspace">
-          <!-- Left: Selected Runner Consolidated Dossier (Identity, Loadout, Signature & Stance) -->
-          <section class="squad-dossier-col" aria-label="Selected Runner Dossier">
-            <div id="runner-gear-panel" class="space-y-3"></div>
-          </section>
-
-          <!-- Right: Armory Vault with Slot Filters, Smart Toggles & Sorting -->
-          <section class="squad-armory-col" aria-label="Armory Vault">
-            <div class="armory-toolbar shrink-0">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <div class="slotfilter-strip" role="group" aria-label="Filter armory by gear slot">
-                    <button type="button" data-slotfilter="all" class="slotfilter-btn">ALL <span data-slotcount="all" class="slotfilter-count">0</span></button>
-                    <button type="button" data-slotfilter="weapon" class="slotfilter-btn">WEAPONS <span data-slotcount="weapon" class="slotfilter-count">0</span></button>
-                    <button type="button" data-slotfilter="rig" class="slotfilter-btn">ACCESSORIES <span data-slotcount="rig" class="slotfilter-count">0</span></button>
-                    <button type="button" data-slotfilter="armor" class="slotfilter-btn">ARMOR <span data-slotcount="armor" class="slotfilter-count">0</span></button>
-                  </div>
-                  <span id="inv-capacity-badge" class="arcade-badge tabular-nums" title="Armory vault capacity">0 / 36</span>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <label for="chk-auto-salvage" class="armory-checkbox-pill">
-                    <input id="chk-auto-salvage" type="checkbox" />
-                    <span>Auto-Scrap Common</span>
-                  </label>
-                  <button id="btn-salvage-junk" type="button" class="arcade-btn arcade-btn-sm text-warning">Scrap Unused</button>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick armory filters">
-                  <button id="btn-filter-licensed" type="button" class="armory-toggle-btn" aria-pressed="false">✓ Equippable</button>
-                  <button id="btn-filter-upgrades" type="button" class="armory-toggle-btn" aria-pressed="false">▲ Upgrades Only</button>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                  <div id="scrap-economy-banner" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
-                  <div class="flex items-center gap-1.5">
-                    <label for="sel-armory-sort" class="font-display text-[0.68rem] font-bold tracking-wider text-[var(--muted-foreground)]">SORT</label>
-                    <select id="sel-armory-sort" class="armory-sort-select">
-                      <option value="upgrade">Best Upgrade</option>
-                      <option value="power">Rating (High → Low)</option>
-                      <option value="rarity">Rarity (High → Low)</option>
-                      <option value="tier">Tier (High → Low)</option>
-                      <option value="newest">Newest</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="inventory-grid" class="armory-grid"></div>
-          </section>
+          <div id="scrap-economy-banner" class="shrink-0 flex flex-wrap items-center gap-2 text-xs"></div>
+          <div id="inventory-grid" class="lg:flex-1 lg:overflow-y-auto grid grid-cols-1 xl:grid-cols-2 gap-2.5 content-start pr-1"></div>
         </div>
       </div>
 
